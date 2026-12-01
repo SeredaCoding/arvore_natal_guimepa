@@ -5,6 +5,8 @@
     • Fundo transparente e sempre na frente de todas as janelas
     • Arraste com o botão esquerdo para reposicionar (posição lembrada)
     • Botão × para fechar (canto superior direito)
+    • Botão de engrenagem: iniciar com o Windows / checar atualizações
+    • Verificação de atualização na abertura (via GitHub)
     • Árvore verde com luzes e presentes em azul/branco
     • Logo Guimepa pulsando no topo, com halo e raios
     • Neve caindo ao fundo, 10 fps e cores em cache (baixo consumo)
@@ -16,11 +18,17 @@ Para rodar:
 
 import json
 import math
+import os
 import random
 import sys
+import time
 import tkinter as tk
 from functools import lru_cache
 from pathlib import Path
+from tkinter import messagebox
+
+import atualizador
+import configuracao
 
 # ------------------------------------------------------------------ configuração
 LARGURA = 140
@@ -168,6 +176,12 @@ def cor_misturada(cor_a, cor_b, passo):
 def nivel(valor):
     """Converte um brilho 0..1 em um dos 17 níveis inteiros."""
     return max(0, min(16, round(valor * 16)))
+
+
+def esperar_inicializacao(argv, dormir=time.sleep, segundos=10):
+    """No autostart, aguarda o Windows terminar de carregar antes da splash."""
+    if "--autostart" in argv:
+        dormir(segundos)
 
 
 # --------------------------------------------------------------------- luzinha
@@ -413,7 +427,7 @@ class ArvoreDeNatal:
             self.luzes.append(luz)
 
     def _desenhar_controles(self):
-        """Botões de fechar e de fixar no topo, fora da área do logo."""
+        """Botões de configuração (esquerda) e fechar (direita), fora do logo."""
         # Fechar: círculo vermelho com um × branco.
         self.canvas.create_oval(
             121, 5, 135, 19, fill="#C62828", outline="#7F0000",
@@ -428,7 +442,26 @@ class ArvoreDeNatal:
             tags=("fechar_btn", "controle"),
         )
 
+        # Configuração: engrenagem simples desenhada com círculo e raios.
+        self.canvas.create_oval(
+            5, 5, 19, 19, fill=AZUL_GUIMEPA, outline=AZUL_ESCURO,
+            tags=("config_btn", "controle"),
+        )
+        self.canvas.create_oval(
+            9, 9, 15, 15, fill=AZUL_ESCURO, outline="",
+            tags=("config_btn", "controle"),
+        )
+        for x1, y1, x2, y2 in (
+            (11, 3, 13, 7), (11, 21, 13, 17),
+            (3, 11, 7, 13), (21, 11, 17, 13),
+        ):
+            self.canvas.create_line(
+                x1, y1, x2, y2, fill=AZUL_ESCURO, width=2,
+                tags=("config_btn", "controle"),
+            )
+
         self.canvas.tag_bind("fechar_btn", "<Button-1>", self.fechar)
+        self.canvas.tag_bind("config_btn", "<Button-1>", self._abrir_config)
         self.canvas.tag_bind(
             "controle", "<Enter>",
             lambda _e: self.canvas.config(cursor="hand2"),
@@ -473,6 +506,53 @@ class ArvoreDeNatal:
             self._arraste = None
             self._salvar_posicao()
 
+    # ------------------------------------------------------------ configuração
+    def _abrir_config(self, _evento=None):
+        """Menu popup com autostart, checagem manual e fechar."""
+        menu = tk.Menu(self.root, tearoff=0)
+        self._menu_config = menu  # mantém referência enquanto o menu está aberto
+        ligado = tk.BooleanVar(value=configuracao.ativo())
+        menu.add_checkbutton(
+            label="Iniciar com o Windows", variable=ligado,
+            command=lambda: self._definir_autostart(ligado.get()),
+        )
+        menu.add_command(
+            label="Verificar atualizações agora", command=self._verificar_agora,
+        )
+        menu.add_separator()
+        menu.add_command(label="Fechar", command=self.fechar)
+        try:
+            menu.tk_popup(self.root.winfo_pointerx(),
+                          self.root.winfo_pointery())
+        finally:
+            menu.grab_release()
+
+    def _definir_autostart(self, ligado):
+        ok = configuracao.ativar() if ligado else configuracao.desativar()
+        if not ok:
+            messagebox.showerror(
+                "Configuração",
+                "Não foi possível alterar a inicialização automática.",
+                parent=self.root,
+            )
+
+    def _verificar_agora(self):
+        try:
+            info = atualizador.verificar_atualizacao()
+            if info is None:
+                messagebox.showinfo(
+                    "Atualizações", "Você já está na versão mais recente.",
+                    parent=self.root,
+                )
+            elif atualizador.confirmar_atualizacao(info, parent=self.root):
+                if atualizador.aplicar_atualizacao(info):
+                    self.fechar()
+        except Exception:
+            messagebox.showerror(
+                "Atualizações", "Não foi possível verificar atualizações.",
+                parent=self.root,
+            )
+
     def fechar(self, _evento=None):
         self._salvar_posicao()
         self.root.destroy()
@@ -513,6 +593,20 @@ class ArvoreDeNatal:
 
 
 if __name__ == "__main__":
+    # No autostart, deixa o Windows terminar de carregar antes de aparecer.
+    esperar_inicializacao(sys.argv)
+
+    # Atualização: se houver nova versão e o usuário aceitar, aplica e sai.
+    # NATAL_SEM_UPDATE=1 permite pular a checagem (útil em testes/offline).
+    if os.environ.get("NATAL_SEM_UPDATE") != "1":
+        try:
+            info = atualizador.verificar_atualizacao()
+            if info and atualizador.confirmar_atualizacao(info):
+                if atualizador.aplicar_atualizacao(info):
+                    sys.exit(0)
+        except Exception:
+            pass  # sem rede não impede o uso
+
     # Tela de abertura: aparece nos dois monitores e fecha antes da árvore.
     try:
         from splash_natal import SplashNatal
