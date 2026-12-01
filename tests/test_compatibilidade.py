@@ -510,6 +510,19 @@ class TestVerificacaoPeriodica(unittest.TestCase):
             confirmar.assert_called_once()
 
 
+class TestLayoutSplash(unittest.TestCase):
+    def test_folga_entre_contagem_e_legenda(self):
+        pos = splash.posicoes_texto(540, 80)
+        self.assertAlmostEqual(pos["y_texto"], 512.0)
+        self.assertAlmostEqual(pos["y_segunda"], 588.0)
+        self.assertAlmostEqual(pos["y_legenda"], 676.0)
+        folga = pos["y_legenda"] - pos["y_segunda"]
+        self.assertGreaterEqual(folga, pos["tam_segunda"] * 1.1)
+
+    def test_fonte_da_contagem_tem_minimo(self):
+        self.assertEqual(splash.posicoes_texto(540, 40)["tam_segunda"], 34)
+
+
 class TestMensagemEAtualizacao(unittest.TestCase):
     def test_hash_da_mensagem_e_valido(self):
         self.assertEqual(len(mensagem.MENSAGEM_HASH), 64)
