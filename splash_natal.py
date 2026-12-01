@@ -89,6 +89,17 @@ def formatar_contagem(agora=None, alvo=None, futura=False):
     )
 
 
+def posicoes_texto(cy, tamanho):
+    """Posições do bloco: conta com folga entre a contagem e a legenda."""
+    return {
+        "y_texto": cy - tamanho * 0.35,
+        "y_segunda": cy + tamanho * 0.60,
+        "y_legenda": cy + tamanho * 1.70,
+        "tam_titulo": tamanho,
+        "tam_segunda": max(34, tamanho - 12),
+    }
+
+
 def caminho_recurso(nome):
     """Encontra o arquivo ao lado do script ou dentro do pacote PyInstaller."""
     if getattr(sys, "frozen", False):
@@ -329,9 +340,11 @@ class SplashNatal:
         segunda = "Guimepa" if em_natal else formatar_contagem()
         legenda = ("Um Natal iluminado para todos" if em_natal
                    else "Chega em 23 de dezembro - horário de Brasília")
-        tam_titulo = tamanho if em_natal else max(40, tamanho - 14)
+        pos = posicoes_texto(cy, tamanho)
+        tam_titulo = (tamanho if em_natal
+                      else max(40, pos["tam_titulo"] - 14))
         tam_segunda = (max(28, tamanho // 2) if em_natal
-                       else max(34, tamanho - 6))
+                       else pos["tam_segunda"])
         fonte_titulo = escolher_fonte(tam_titulo)
 
         try:
@@ -356,12 +369,12 @@ class SplashNatal:
                 ),
             ))
 
-        y_texto = cy - tamanho * 0.15
+        y_texto = pos["y_texto"]
         self.id_titulo = self.canvas.create_text(
             cx, y_texto, text=titulo, font=fonte_titulo, fill=BRANCO,
         )
         id_segunda = self.canvas.create_text(
-            cx, y_texto + tamanho * 0.95, text=segunda,
+            cx, pos["y_segunda"], text=segunda,
             font=escolher_fonte(tam_segunda),
             fill=AZUL_GUIMEPA if em_natal else BRANCO,
         )
@@ -369,7 +382,7 @@ class SplashNatal:
             self.id_titulo,
             id_segunda,
             self.canvas.create_text(
-                cx, y_texto + tamanho * 1.55,
+                cx, pos["y_legenda"],
                 text=legenda,
                 font=(fonte_titulo[0], max(14, tamanho // 5), "normal"),
                 fill=AZUL_CLARO,
