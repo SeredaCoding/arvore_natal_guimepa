@@ -252,13 +252,17 @@ class TestHorarioDeBrasilia(unittest.TestCase):
             timedelta(hours=-3),
         )
 
-    def test_mensagem_so_no_dia_23(self):
+    def test_mensagem_apenas_23_a_25(self):
         fuso = splash.FUSO_BRASILIA
         self.assertFalse(
             splash.eh_epoca_natal(datetime(2026, 12, 22, 23, 59, tzinfo=fuso)))
         self.assertTrue(
             splash.eh_epoca_natal(datetime(2026, 12, 23, 0, 0, tzinfo=fuso)))
         self.assertTrue(
+            splash.eh_epoca_natal(datetime(2026, 12, 25, 23, 0, tzinfo=fuso)))
+        self.assertFalse(
+            splash.eh_epoca_natal(datetime(2026, 12, 26, 0, 0, tzinfo=fuso)))
+        self.assertFalse(
             splash.eh_epoca_natal(datetime(2026, 12, 31, 23, 0, tzinfo=fuso)))
         self.assertFalse(
             splash.eh_epoca_natal(datetime(2027, 1, 1, 0, 0, tzinfo=fuso)))
@@ -279,9 +283,95 @@ class TestHorarioDeBrasilia(unittest.TestCase):
             "00d 00h 00m 00s",
         )
 
-    def test_alvo_ano_seguinte(self):
-        alvo = splash.alvo_natal(datetime(2027, 1, 5, tzinfo=splash.FUSO_BRASILIA))
+    def test_rollover_do_ano(self):
+        fuso = splash.FUSO_BRASILIA
+        alvo = splash.alvo_natal(datetime(2026, 12, 26, 0, 0, tzinfo=fuso))
         self.assertEqual((alvo.year, alvo.month, alvo.day), (2027, 12, 23))
+        alvo = splash.alvo_natal(datetime(2027, 1, 5, tzinfo=fuso))
+        self.assertEqual((alvo.year, alvo.month, alvo.day), (2027, 12, 23))
+        self.assertEqual(
+            splash.formatar_contagem(
+                datetime(2026, 12, 26, 0, 0, tzinfo=fuso)),
+            "362d 00h 00m 00s",
+        )
+
+    def test_alvo_futuro_para_arvore(self):
+        fuso = splash.FUSO_BRASILIA
+        alvo = splash.alvo_contagem_futura(
+            datetime(2026, 12, 24, 10, 0, tzinfo=fuso))
+        self.assertEqual((alvo.year, alvo.month, alvo.day), (2027, 12, 23))
+        texto = splash.formatar_contagem(
+            datetime(2026, 12, 24, 10, 0, tzinfo=fuso), futura=True)
+        self.assertTrue(texto.startswith("363d"))
+
+    def test_janela_da_arvore_tem_espaco_para_contagem(self):
+        self.assertEqual(app.ALTURA, 210)
+
+
+class TestPreferencias(unittest.TestCase):
+    def setUp(self):
+        self.temporario = tempfile.TemporaryDirectory()
+        self.arquivo = Path(self.temporario.name) / "config.json"
+        substituto = mock.patch.object(
+            configuracao, "arquivo_preferencias", return_value=self.arquivo
+        )
+        substituto.start()
+        self.addCleanup(substituto.stop)
+        self.addCleanup(self.temporario.cleanup)
+
+    def test_padroes_e_persistencia(self):
+        self.assertTrue(configuracao.preferencia("autostart"))
+        self.assertTrue(configuracao.preferencia("mostrar_contagem"))
+        configuracao.definir_preferencia("autostart", False)
+        configuracao.definir_preferencia("mostrar_contagem", False)
+        self.assertFalse(configuracao.preferencia("autostart"))
+        self.assertFalse(configuracao.preferencia("mostrar_contagem"))
+
+    def test_primeira_execucao_liga_autostart(self):
+        with mock.patch.object(configuracao, "ativar",
+                               return_value=True) as ativar:
+            configuracao.garantir_autostart_inicial(
+                exe="C:/App/Natal_Guimepa.exe")
+            ativar.assert_called_once()
+        self.assertTrue(configuracao.preferencia("autostart"))
+
+    def test_preferencia_desativada_nao_reativa(self):
+        configuracao.definir_preferencia("autostart", False)
+        with mock.patch.object(configuracao, "ativar",
+                               return_value=True) as ativar:
+            configuracao.garantir_autostart_inicial(
+                exe="C:/App/Natal_Guimepa.exe")
+            ativar.assert_not_called()
+
+    def test_comando_em_desenvolvimento(self):
+        with mock.patch.object(configuracao.sys, "argv",
+                               ["C:/repo/arvore.py"]):
+            comando = configuracao.comando_autostart()
+        self.assertIn("--autostart", comando)
+        self.assertIn("arvore.py", comando)
+
+    def test_url_do_release(self):
+        self.assertIn("v1.2.0", atualizador.url_release("1.2.0"))
+
+
+class TestFalhaDeAtualizacao(unittest.TestCase):
+    def test_erro_http_e_reportado(self):
+        falha = error.HTTPError("https://x", 404, "Not Found", None, None)
+        with mock.patch.object(atualizador.urllib.request, "urlopen",
+                               side_effect=falha):
+            with tempfile.TemporaryDirectory() as tmp:
+                self.assertFalse(atualizador.baixar(
+                    "https://x", Path(tmp) / "x.exe", "sha"))
+        self.assertIn("HTTP 404", atualizador.ULTIMO_ERRO)
+
+    def test_download_falho_retorna_false(self):
+        with mock.patch.object(atualizador, "baixar", return_value=False):
+            with tempfile.TemporaryDirectory() as tmp:
+                resultado = atualizador.aplicar_atualizacao(
+                    {"url": "https://x/exe", "sha256": "abc"},
+                    exe_atual="C:/App/x.exe", diretorio_temp=tmp,
+                )
+        self.assertFalse(resultado)
 
 
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
@@ -291,6 +381,7 @@ class TestSomenteBibliotecaPadrao(unittest.TestCase):
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
         "platform", "winreg", "ctypes", "re", "atualizador", "configuracao",
         "compatibilidade", "splash_natal", "unittest", "ast", "io",
+        "webbrowser",
     }
 
     def test_imports_dos_modulos_de_execucao(self):

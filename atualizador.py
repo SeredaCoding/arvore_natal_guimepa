@@ -15,12 +15,20 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSAO_LOCAL = "1.1.0"
+VERSAO_LOCAL = "1.2.0"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 URL_MANIFESTO = (
     "https://raw.githubusercontent.com/{}/main/version.json".format(REPO)
 )
 TIMEOUT = 6
+ULTIMO_ERRO = ""
+
+
+def url_release(versao=None):
+    """Página do Release da versão informada (ou da versão local)."""
+    return "https://github.com/{}/releases/tag/v{}".format(
+        REPO, versao or VERSAO_LOCAL
+    )
 
 
 def versao_como_tupla(texto):
@@ -67,29 +75,85 @@ def verificar_atualizacao(url=URL_MANIFESTO):
     }
 
 
-def confirmar_atualizacao(info, parent=None):
-    """Pergunta ao usuário. Retorna True se ele aceitou."""
+def _janela_modal(titulo, mensagem, botoes, link=None, parent=None):
+    """Diálogo Tk sempre no topo, com botões e link opcional."""
     import tkinter as tk
-    from tkinter import messagebox
 
     root = tk.Tk() if parent is None else None
     if root is not None:
         root.withdraw()
-    try:
-        return messagebox.askyesno(
-            "Atualização disponível",
-            "Nova versão {} disponível.\n\n{}\n\nDeseja atualizar agora?".format(
-                info.get("versao", "?"), info.get("notas", "")
-            ),
-            parent=parent,
-        )
-    finally:
-        if root is not None:
-            root.destroy()
+    base = parent if parent is not None else root
+
+    janela = tk.Toplevel(base)
+    janela.title(titulo)
+    janela.attributes("-topmost", True)
+    janela.resizable(False, False)
+    tk.Label(
+        janela, text=mensagem, wraplength=420, justify="left",
+        padx=18, pady=14,
+    ).pack()
+
+    frame = tk.Frame(janela)
+    frame.pack(pady=(0, 12))
+    resultado = {"valor": botoes[-1][1]}
+
+    def fechar(valor):
+        resultado["valor"] = valor
+        janela.destroy()
+
+    for texto, valor in botoes:
+        tk.Button(
+            frame, text=texto, width=13,
+            command=lambda v=valor: fechar(v),
+        ).pack(side="left", padx=6)
+
+    if link:
+        import webbrowser
+        tk.Button(
+            frame, text="Abrir Release", width=13,
+            command=lambda: webbrowser.open(link),
+        ).pack(side="left", padx=6)
+
+    janela.protocol(
+        "WM_DELETE_WINDOW", lambda: fechar(botoes[-1][1])
+    )
+    janela.update_idletasks()
+    larg = janela.winfo_width()
+    alt = janela.winfo_height()
+    x = (janela.winfo_screenwidth() - larg) // 2
+    y = (janela.winfo_screenheight() - alt) // 2
+    janela.geometry("+{}+{}".format(x, y))
+    janela.grab_set()
+    janela.focus_force()
+    base.wait_window(janela)
+    if root is not None:
+        root.destroy()
+    return resultado["valor"]
+
+
+def confirmar_atualizacao(info, parent=None):
+    """Pergunta ao usuário. Retorna True se ele aceitou."""
+    mensagem = "Nova versão {} disponível.\n\n{}\n\nDeseja atualizar agora?".format(
+        info.get("versao", "?"), info.get("notas", "")
+    )
+    return _janela_modal(
+        "Atualização disponível", mensagem,
+        [("Sim", True), ("Agora não", False)], parent=parent,
+    )
+
+
+def avisar_erro(mensagem, versao=None, parent=None):
+    """Mostra falha de download/verificação com link para o Release."""
+    return _janela_modal(
+        "Atualização", mensagem, [("OK", False)],
+        link=url_release(versao), parent=parent,
+    )
 
 
 def baixar(url, destino, sha256, timeout=TIMEOUT * 4):
     """Baixa em blocos e confere o SHA256. Retorna True se íntegro."""
+    global ULTIMO_ERRO
+    ULTIMO_ERRO = ""
     resumo = hashlib.sha256()
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resposta, \
@@ -100,9 +164,16 @@ def baixar(url, destino, sha256, timeout=TIMEOUT * 4):
                     break
                 arquivo.write(bloco)
                 resumo.update(bloco)
-    except (urllib.error.URLError, OSError):
+    except urllib.error.HTTPError as exc:
+        ULTIMO_ERRO = "HTTP {} ao baixar o executável.".format(exc.code)
         return False
-    return resumo.hexdigest().lower() == str(sha256).lower()
+    except (urllib.error.URLError, OSError) as exc:
+        ULTIMO_ERRO = "Falha de rede: {}".format(exc)
+        return False
+    if resumo.hexdigest().lower() != str(sha256).lower():
+        ULTIMO_ERRO = "SHA256 não confere (arquivo corrompido)."
+        return False
+    return True
 
 
 def gerar_script_atualizador(novo, destino, script):
@@ -120,6 +191,7 @@ fso.DeleteFile "{script}", True
 
 def aplicar_atualizacao(info, exe_atual=None, diretorio_temp=None):
     """Baixa, valida, agenda a troca e retorna True se o app deve sair."""
+    global ULTIMO_ERRO
     exe = Path(exe_atual or sys.executable).resolve()
     base = Path(diretorio_temp or tempfile.gettempdir())
     pasta = base / "natal_guimepa_update"
@@ -141,6 +213,7 @@ def aplicar_atualizacao(info, exe_atual=None, diretorio_temp=None):
             ["wscript", str(script)],
             creationflags=sinalizadores if sys.platform == "win32" else 0,
         )
-    except OSError:
+    except OSError as exc:
+        ULTIMO_ERRO = "Não foi possível iniciar o atualizador: {}".format(exc)
         return False
     return True
