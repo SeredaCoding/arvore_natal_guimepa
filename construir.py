@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.2.2"
+VERSAO = "1.2.3"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 
@@ -22,10 +22,48 @@ EXCLUIR = (
 )
 
 
+def escrever_arquivo_versao():
+    """Gera o recurso de versão do Windows (metadados do exe)."""
+    partes = [int(p) for p in VERSAO.split(".")]
+    while len(partes) < 4:
+        partes.append(0)
+    tupla = ", ".join(str(p) for p in partes[:4])
+    modelo = '''# UTF-8
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(__TUPLA__), prodvers=(__TUPLA__),
+    mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1,
+    subtype=0x0, date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable('040904B0', [
+        StringStruct('CompanyName', 'Guimepa'),
+        StringStruct('FileDescription', 'Arvore de Natal Guimepa'),
+        StringStruct('FileVersion', '__VERSAO__.0'),
+        StringStruct('InternalName', 'Natal_Guimepa'),
+        StringStruct('LegalCopyright', 'Copyright Guimepa'),
+        StringStruct('OriginalFilename', 'Natal_Guimepa.exe'),
+        StringStruct('ProductName', 'Natal Guimepa'),
+        StringStruct('ProductVersion', '__VERSAO__.0')
+      ])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+'''
+    texto = modelo.replace("__TUPLA__", tupla).replace("__VERSAO__", VERSAO)
+    caminho = PASTA / "version_info.txt"
+    caminho.write_text(texto, encoding="utf-8")
+    return caminho
+
+
 def montar_comando(pasta_saida):
     comando = [
         sys.executable, "-m", "PyInstaller",
         "--onefile", "--noconsole", "--clean", "--noconfirm",
+        "--noupx",  # menos falsos positivos no Defender
+        "--version-file", str(escrever_arquivo_versao()),
         "--distpath", str(pasta_saida),
         "--name", "Natal_Guimepa",
         "--icon", str(PASTA / "guimepa.ico"),
@@ -33,12 +71,10 @@ def montar_comando(pasta_saida):
         "--hidden-import", "atualizador",
         "--hidden-import", "configuracao",
         "--hidden-import", "compatibilidade",
+        "--hidden-import", "recursos",
         "--hidden-import", "tkinter.font",
         "--hidden-import", "winreg",
     ]
-    for imagem in ("guimepa-logo-40.png", "guimepa-logo-160.png",
-                   "guimepa.ico"):
-        comando += ["--add-data", "{};.".format(PASTA / imagem)]
     for modulo in EXCLUIR:
         comando += ["--exclude-module", modulo]
     comando.append(str(PASTA / "arvore_natal_guimepa.py"))

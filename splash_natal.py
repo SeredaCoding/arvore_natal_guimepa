@@ -17,6 +17,8 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
+import recursos
+
 DURACAO_MS = 5200        # tempo total da animação
 QUADRO_MS = 70           # ~14 fps: transição mais suave, ainda leve
 FADE_ENTRADA_MS = 450    # 0 -> 450: aparece
@@ -332,10 +334,27 @@ class SplashNatal:
                        else max(34, tamanho - 6))
         fonte_titulo = escolher_fonte(tam_titulo)
 
-        self.logo = tk.PhotoImage(file=str(caminho_recurso(ARQUIVO_LOGO)))
-        self.mensagem.append(
-            self.canvas.create_image(cx, cy - tamanho * 1.9, image=self.logo)
-        )
+        try:
+            self.logo = tk.PhotoImage(data=recursos.LOGO_160)
+        except tk.TclError:
+            self.logo = None
+        y_logo = cy - tamanho * 1.9
+        if self.logo is not None:
+            self.mensagem.append(
+                self.canvas.create_image(cx, y_logo, image=self.logo)
+            )
+        else:
+            raio = tamanho * 0.78
+            self.mensagem.extend((
+                self.canvas.create_oval(
+                    cx - raio, y_logo - raio, cx + raio, y_logo + raio,
+                    fill=AZUL_GUIMEPA, outline=AZUL_CLARO,
+                ),
+                self.canvas.create_text(
+                    cx, y_logo, text="GUIMEPA",
+                    font=escolher_fonte(max(20, tamanho // 4)), fill=BRANCO,
+                ),
+            ))
 
         y_texto = cy - tamanho * 0.15
         self.id_titulo = self.canvas.create_text(

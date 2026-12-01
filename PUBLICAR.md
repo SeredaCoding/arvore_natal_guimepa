@@ -4,9 +4,9 @@
    `version.json` com a versão, a URL do asset e o SHA256 corretos.
 2. Faça commit e push do `version.json` (e dos fontes alterados).
 3. No site do GitHub, abra o repo → **Releases** → **Draft a new release**:
-   - Tag: `v1.2.2` ( igual ao campo `versao` do `version.json` )
-   - Título: `Natal Guimepa 1.2.2`
-   - Anexe o exe recém-gerado como asset (por exemplo `dist_v122/Natal_Guimepa.exe`;
+   - Tag: `v1.2.3` ( igual ao campo `versao` do `version.json` )
+   - Título: `Natal Guimepa 1.2.3`
+   - Anexe o exe recém-gerado como asset (por exemplo `dist_v123/Natal_Guimepa.exe`;
      o nome do asset precisa ser `Natal_Guimepa.exe`)
    - Publique o Release
 4. Ao abrir o programa, a checagem verá a versão nova e perguntará ao usuário.
