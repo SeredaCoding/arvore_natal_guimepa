@@ -21,6 +21,7 @@ import math
 import os
 import random
 import sys
+import threading
 import time
 import tkinter as tk
 from functools import lru_cache
@@ -37,6 +38,8 @@ ALTURA = 210  # espaço extra para a contagem abaixo da árvore
 MARGEM_DIREITA = 16
 MARGEM_INFERIOR = 56  # deixa a árvore acima da barra de tarefas do Windows
 INTERVALO_MS = 100    # 10 fps: suave e bem leve
+INTERVALO_VERIFICACAO_MS = 20 * 60 * 1000  # update a cada 20 minutos
+PAUSA_APOS_RECUSA_S = 3600  # "Agora não" silencia por 1 hora
 QUANTIDADE_FLOCOS = 12  # mais neve, ainda barato para o Tk
 SEMPRE_NO_TOPO = True  # sempre na frente de tudo
 
@@ -50,31 +53,34 @@ AZUL_GUIMEPA = "#4BBDF3"
 AZUL_CLARO = "#8FD9FF"
 AZUL_ESCURO = "#1976B9"
 BRANCO = "#FFFFFF"
+VERMELHO = "#E53935"
+DOURADO = "#FFB300"
 
 # Cada camada tem um verde iluminado (esquerda) e um verde na sombra (direita).
 VERDES = (
-    ("#0E5A30", "#0A4425"),  # camada de baixo
-    ("#146B39", "#0F522D"),  # camada do meio
-    ("#1D8245", "#166938"),  # camada de cima
+    ("#128A4A", "#0C6A39"),  # camada de baixo
+    ("#1CA45A", "#147C45"),  # camada do meio
+    ("#27C06C", "#1E9B54"),  # camada de cima
 )
-CONTORNO_ARVORE = "#082B18"
+CONTORNO_ARVORE = "#073A20"
 VASO = AZUL_ESCURO
 VASO_BORDA = AZUL_GUIMEPA
 VASO_CONTORNO = "#0D4E80"
 SOMBRA = "#243B4A"
 
-# Paleta Guimepa: azul, branco e variações claras.
+# Paleta natalina com o azul Guimepa entre cores quentes.
 PALETA_LUZES = (
-    AZUL_GUIMEPA, BRANCO, AZUL_CLARO,
-    BRANCO, "#29A0DC", "#E8F7FF",
+    "#FFCA28", "#FF7043", "#FF4081",
+    AZUL_GUIMEPA, "#66BB6A", BRANCO,
 )
 
-# 12 posições (em vez de 17) para reduzir trabalho por quadro.
+# 15 posições: mais cor sem pesar no Tk (10 fps).
 POSICOES_LUZES = (
     (70, 46), (62, 62), (78, 63),
-    (70, 76), (56, 92), (84, 93),
+    (62, 84), (70, 76), (56, 92), (84, 93),
     (70, 100), (58, 106), (82, 106),
-    (48, 126), (92, 126), (70, 138),
+    (48, 126), (78, 118), (92, 126),
+    (58, 130), (70, 138),
 )
 
 ARQUIVO_LOGO = "guimepa-logo-40.png"  # PNG 720px reduzido com anti-aliasing
@@ -289,9 +295,13 @@ class ArvoreDeNatal:
         self.id_contagem = None
         self.contagem_atual = None
         self._ultimo_segundo = -1
+        self._dialogo_aberto = False
+        self._proxima_verificacao = time.monotonic()
         self._desenhar()
         self._vincular_eventos()
         self.root.after(INTERVALO_MS, self._animar)
+        self.root.after(INTERVALO_VERIFICACAO_MS,
+                        self._verificar_periodicamente)
 
     # ------------------------------------------------------------ posição/salvar
     def _limitar_posicao(self, x, y):
@@ -343,14 +353,19 @@ class ArvoreDeNatal:
         self._desenhar_contagem()
 
     def _desenhar_contagem(self):
-        """Rótulo de contagem regressiva abaixo dos presentes."""
+        """Rótulo legível: faixa escura atrás + texto branco em cima."""
+        self.id_fundo_contagem = self.canvas.create_rectangle(
+            CX - 58, 183, CX + 58, 205,
+            fill="#0A1F33", outline=AZUL_GUIMEPA, width=1,
+            tags="contagem_arvore",
+        )
         self.id_contagem = self.canvas.create_text(
-            CX, 193, text="", font=splash.escolher_fonte(9),
-            fill=AZUL_CLARO, tags="contagem_arvore",
+            CX, 194, text="", font=splash.escolher_fonte(10),
+            fill=BRANCO, tags="contagem_arvore",
         )
         self._atualizar_contagem()
         if not self.mostrar_contagem:
-            self.canvas.itemconfig(self.id_contagem, state="hidden")
+            self.canvas.itemconfig("contagem_arvore", state="hidden")
 
     def _atualizar_contagem(self):
         if self.id_contagem is None:
@@ -418,8 +433,8 @@ class ArvoreDeNatal:
         )
 
     def _desenhar_presentes(self):
-        self._presente(34, 158, 56, 174, AZUL_GUIMEPA, AZUL_ESCURO, BRANCO)
-        self._presente(84, 160, 104, 174, BRANCO, AZUL_CLARO, AZUL_GUIMEPA)
+        self._presente(34, 158, 56, 174, VERMELHO, "#8E0000", BRANCO)
+        self._presente(84, 160, 104, 174, DOURADO, "#A66A00", AZUL_ESCURO)
 
     def _desenhar_logo(self):
         # Halo azul e raios diagonais atrás do logo, que fica no lugar da estrela.
@@ -572,7 +587,50 @@ class ArvoreDeNatal:
         self.mostrar_contagem = ligado
         configuracao.definir_preferencia("mostrar_contagem", ligado)
         estado = "normal" if ligado else "hidden"
-        self.canvas.itemconfig(self.id_contagem, state=estado)
+        self.canvas.itemconfig("contagem_arvore", state=estado)
+
+    # ------------------------------------------------- atualização periódica
+    def _verificar_periodicamente(self):
+        """Reagenda a checagem e consulta o GitHub sem bloquear a animação."""
+        self.root.after(INTERVALO_VERIFICACAO_MS,
+                        self._verificar_periodicamente)
+        if self._dialogo_aberto or time.monotonic() < self._proxima_verificacao:
+            return
+        threading.Thread(target=self._checar_em_secundario,
+                         daemon=True).start()
+
+    def _checar_em_secundario(self):
+        try:
+            info = atualizador.verificar_atualizacao()
+        except Exception:
+            return
+        if info:
+            self.root.after(0, lambda: self._oferecer_atualizacao(info))
+
+    def _oferecer_atualizacao(self, info, ignorar_pausa=False):
+        if self._dialogo_aberto:
+            return
+        if not ignorar_pausa and time.monotonic() < self._proxima_verificacao:
+            return
+        self._dialogo_aberto = True
+        try:
+            if not atualizador.confirmar_atualizacao(info, parent=self.root):
+                self._proxima_verificacao = (
+                    time.monotonic() + PAUSA_APOS_RECUSA_S
+                )
+                return
+            if atualizador.aplicar_atualizacao(info):
+                self.fechar()
+            else:
+                atualizador.avisar_erro(
+                    "Não foi possível baixar a versão {}.\n\n{}".format(
+                        info.get("versao", "?"),
+                        atualizador.ULTIMO_ERRO or "Erro desconhecido.",
+                    ),
+                    versao=info.get("versao"), parent=self.root,
+                )
+        finally:
+            self._dialogo_aberto = False
 
     def _verificar_agora(self):
         try:
@@ -582,17 +640,8 @@ class ArvoreDeNatal:
                     "Atualizações", "Você já está na versão mais recente.",
                     parent=self.root,
                 )
-            elif atualizador.confirmar_atualizacao(info, parent=self.root):
-                if atualizador.aplicar_atualizacao(info):
-                    self.fechar()
-                else:
-                    atualizador.avisar_erro(
-                        "Não foi possível baixar a versão {}.\n\n{}".format(
-                            info.get("versao", "?"),
-                            atualizador.ULTIMO_ERRO or "Erro desconhecido.",
-                        ),
-                        versao=info.get("versao"), parent=self.root,
-                    )
+            else:
+                self._oferecer_atualizacao(info, ignorar_pausa=True)
         except Exception:
             messagebox.showerror(
                 "Atualizações", "Não foi possível verificar atualizações.",
@@ -628,7 +677,7 @@ class ArvoreDeNatal:
                          + 0.20 * math.sin(t * 0.37 + 1.1))
         passo = nivel(brilho)
 
-        halo = cor_misturada("#123A55", "#2E86BF", passo)
+        halo = cor_misturada("#1E7FBC", AZUL_CLARO, passo)
         raio = cor_misturada(AZUL_GUIMEPA, BRANCO, passo)
         raio_tamanho = round(24 + 1.5 * brilho, 1)
 

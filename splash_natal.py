@@ -338,21 +338,16 @@ class SplashNatal:
         )
 
         y_texto = cy - tamanho * 0.15
-        self.brilho_texto = self.canvas.create_text(
-            cx, y_texto, text=titulo,
-            font=(fonte_titulo[0], tam_titulo + 7, "bold"),
-            fill="#1E6FA8",
+        self.id_titulo = self.canvas.create_text(
+            cx, y_texto, text=titulo, font=fonte_titulo, fill=BRANCO,
         )
         id_segunda = self.canvas.create_text(
             cx, y_texto + tamanho * 0.95, text=segunda,
             font=escolher_fonte(tam_segunda),
-            fill=AZUL_GUIMEPA if em_natal else AZUL_CLARO,
+            fill=AZUL_GUIMEPA if em_natal else BRANCO,
         )
         self.mensagem.extend((
-            self.brilho_texto,
-            self.canvas.create_text(
-                cx, y_texto, text=titulo, font=fonte_titulo, fill=BRANCO,
-            ),
+            self.id_titulo,
             id_segunda,
             self.canvas.create_text(
                 cx, y_texto + tamanho * 1.55,
@@ -446,8 +441,8 @@ class SplashNatal:
             floco.atualizar(dt, tempo, self.canvas, self.largura, self.altura)
 
         pulso = 0.5 + 0.5 * math.sin(tempo * 2.4)
-        cor_brilho = misturar("#12557F", AZUL_CLARO, pulso)
-        self.canvas.itemconfig(self.brilho_texto, fill=cor_brilho)
+        cor_titulo = misturar(AZUL_CLARO, BRANCO, pulso)
+        self.canvas.itemconfig(self.id_titulo, fill=cor_titulo)
         for linhas, fase in self.brilhos:
             brilho = 0.5 + 0.5 * math.sin(tempo * 3.1 + fase)
             cor = misturar("#1E6FA8", BRANCO, brilho)
