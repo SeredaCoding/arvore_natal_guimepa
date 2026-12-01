@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.2.3"
+VERSAO = "1.2.4"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 
@@ -20,6 +20,26 @@ EXCLUIR = (
     "matplotlib", "numpy", "pandas", "PIL", "scipy", "cv2",
     "pytest", "unittest", "doctest", "pydoc",
 )
+
+
+def calcular_hash_mensagem():
+    """Hash do conteúdo da splash e das imagens embutidas."""
+    conteudo = b"".join(
+        (PASTA / nome).read_bytes()
+        for nome in ("splash_natal.py", "recursos.py")
+    )
+    return hashlib.sha256(conteudo).hexdigest()
+
+
+def escrever_modulo_mensagem():
+    """Grava o hash da mensagem para o exe saber se a splash mudou."""
+    hash_msg = calcular_hash_mensagem()
+    (PASTA / "mensagem.py").write_text(
+        '"""Hash da mensagem inicial (gerado automaticamente no build)."""\n\n'
+        'MENSAGEM_HASH = "{}"\n'.format(hash_msg),
+        encoding="utf-8",
+    )
+    return hash_msg
 
 
 def escrever_arquivo_versao():
@@ -59,6 +79,7 @@ VSVersionInfo(
 
 
 def montar_comando(pasta_saida):
+    escrever_modulo_mensagem()
     comando = [
         sys.executable, "-m", "PyInstaller",
         "--onefile", "--noconsole", "--clean", "--noconfirm",
@@ -72,6 +93,7 @@ def montar_comando(pasta_saida):
         "--hidden-import", "configuracao",
         "--hidden-import", "compatibilidade",
         "--hidden-import", "recursos",
+        "--hidden-import", "mensagem",
         "--hidden-import", "tkinter.font",
         "--hidden-import", "winreg",
     ]
@@ -92,6 +114,7 @@ def main():
     sha = hashlib.sha256(exe.read_bytes()).hexdigest()
     manifesto = {
         "versao": VERSAO,
+        "mensagem_hash": calcular_hash_mensagem(),
         "notas": "Árvore de Natal Guimepa com splash e atualização automática.",
         "windows": {
             "url": (
