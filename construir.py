@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.0.0"
+VERSAO = "1.1.0"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 
@@ -22,10 +22,11 @@ EXCLUIR = (
 )
 
 
-def montar_comando():
+def montar_comando(pasta_saida):
     comando = [
         sys.executable, "-m", "PyInstaller",
         "--onefile", "--noconsole", "--clean", "--noconfirm",
+        "--distpath", str(pasta_saida),
         "--name", "Natal_Guimepa",
         "--icon", str(PASTA / "guimepa.ico"),
         "--hidden-import", "splash_natal",
@@ -45,8 +46,10 @@ def montar_comando():
 
 
 def main():
-    exe = PASTA / "dist" / NOME_EXE
-    subprocess.run(montar_comando(), check=True, cwd=str(PASTA))
+    nome_saida = sys.argv[1] if len(sys.argv) > 1 else "dist"
+    pasta_saida = PASTA / nome_saida
+    exe = pasta_saida / NOME_EXE
+    subprocess.run(montar_comando(pasta_saida), check=True, cwd=str(PASTA))
     if not exe.exists():
         raise SystemExit("Executável não foi gerado: {}".format(exe))
 
