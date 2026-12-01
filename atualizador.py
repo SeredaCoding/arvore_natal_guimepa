@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSAO_LOCAL = "1.2.2"
+VERSAO_LOCAL = "1.2.3"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 URL_MANIFESTO = (
     "https://raw.githubusercontent.com/{}/main/version.json".format(REPO)

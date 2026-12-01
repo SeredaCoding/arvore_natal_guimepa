@@ -4,6 +4,7 @@ Executar: python -m unittest discover -s tests -v
 """
 
 import ast
+import base64
 import hashlib
 import io
 import json
@@ -23,6 +24,7 @@ sys.path.insert(0, str(RAIZ))
 import atualizador  # noqa: E402
 import compatibilidade  # noqa: E402
 import configuracao  # noqa: E402
+import recursos  # noqa: E402
 import splash_natal as splash  # noqa: E402
 import arvore_natal_guimepa as app  # noqa: E402
 
@@ -408,12 +410,18 @@ class TestVerificacaoPeriodica(unittest.TestCase):
     class Stub:
         _verificar_periodicamente = app.ArvoreDeNatal._verificar_periodicamente
         _checar_em_secundario = app.ArvoreDeNatal._checar_em_secundario
+        _sinalizar_atualizacao = app.ArvoreDeNatal._sinalizar_atualizacao
+        _limpar_aviso = app.ArvoreDeNatal._limpar_aviso
         _oferecer_atualizacao = app.ArvoreDeNatal._oferecer_atualizacao
 
         def __init__(self):
             self.root = types.SimpleNamespace(after=mock.Mock())
+            self.canvas = types.SimpleNamespace(itemconfig=mock.Mock())
+            self.id_badge = 1
             self._dialogo_aberto = False
             self._proxima_verificacao = 0
+            self._info_atualizacao = None
+            self.aviso_atualizacao = False
             self.fechar = mock.Mock()
 
     def test_intervalo_e_de_20_minutos(self):
@@ -437,6 +445,26 @@ class TestVerificacaoPeriodica(unittest.TestCase):
             alvo._verificar_periodicamente()
             thread.assert_not_called()
 
+    def test_emblema_pisca_e_limpa(self):
+        alvo = self.Stub()
+        alvo._sinalizar_atualizacao({"versao": "1.2.4"})
+        self.assertTrue(alvo.aviso_atualizacao)
+        alvo.canvas.itemconfig.assert_called_with(1, state="normal")
+        alvo._limpar_aviso()
+        self.assertFalse(alvo.aviso_atualizacao)
+        self.assertIsNone(alvo._info_atualizacao)
+        alvo.canvas.itemconfig.assert_called_with(1, state="hidden")
+
+    def test_recusa_tambem_apaga_emblema(self):
+        alvo = self.Stub()
+        alvo.aviso_atualizacao = True
+        alvo._info_atualizacao = {"versao": "1.2.4"}
+        with mock.patch.object(atualizador, "confirmar_atualizacao",
+                               return_value=False):
+            alvo._oferecer_atualizacao(
+                {"versao": "1.2.4"}, ignorar_pausa=True)
+        self.assertFalse(alvo.aviso_atualizacao)
+
     def test_recusa_suspende_por_uma_hora(self):
         alvo = self.Stub()
         alvo._proxima_verificacao = time.monotonic() + 100
@@ -449,10 +477,29 @@ class TestVerificacaoPeriodica(unittest.TestCase):
             confirmar.assert_called_once()
 
 
+class TestEmbalagem(unittest.TestCase):
+    def test_logos_embutidas_sao_png(self):
+        self.assertEqual(
+            base64.b64decode(recursos.LOGO_40)[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(
+            base64.b64decode(recursos.LOGO_160)[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_build_sem_upx_e_com_metadados(self):
+        texto = (RAIZ / "construir.py").read_text(encoding="utf-8")
+        self.assertIn('"--noupx"', texto)
+        self.assertIn('"--version-file"', texto)
+        self.assertNotIn('"--add-data"', texto)
+
+    def test_engrenagem_fica_abaixo_do_fechar(self):
+        texto = (RAIZ / "arvore_natal_guimepa.py").read_text(encoding="utf-8")
+        self.assertIn("gx, gy = 128, 32", texto)
+        self.assertIn("121, 5, 135, 19", texto)
+
+
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
     PERMITIDAS = {
         "json", "math", "random", "sys", "os", "shutil", "time", "threading",
-        "tkinter",
+        "base64", "recursos", "tkinter",
         "functools",
         "datetime",
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
@@ -464,7 +511,7 @@ class TestSomenteBibliotecaPadrao(unittest.TestCase):
     def test_imports_dos_modulos_de_execucao(self):
         arquivos = (
             "arvore_natal_guimepa.py", "splash_natal.py", "atualizador.py",
-            "configuracao.py", "compatibilidade.py",
+            "configuracao.py", "compatibilidade.py", "recursos.py",
         )
         for nome in arquivos:
             with self.subTest(arquivo=nome):

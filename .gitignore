@@ -5,3 +5,4 @@ dist_*/
 __pycache__/
 *.pyc
 posicao.json
+version_info.txt

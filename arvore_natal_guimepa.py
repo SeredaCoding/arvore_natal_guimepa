@@ -30,6 +30,7 @@ from tkinter import messagebox
 
 import atualizador
 import configuracao
+import recursos
 import splash_natal as splash
 
 # ------------------------------------------------------------------ configuração
@@ -280,12 +281,13 @@ class ArvoreDeNatal:
         except tk.TclError:
             self.root.attributes("-alpha", 0.9)
 
-        # Mantém a referência à imagem para o Tk não liberar a memória dela.
-        self.logo = tk.PhotoImage(file=str(caminho_recurso(ARQUIVO_LOGO)))
-        try:
-            self.root.iconphoto(True, self.logo)
-        except tk.TclError:
-            pass
+        # Logo embutida em base64: não depende de arquivos extraídos no TEMP.
+        self.logo = self._carregar_logo()
+        if self.logo is not None:
+            try:
+                self.root.iconphoto(True, self.logo)
+            except tk.TclError:
+                pass
 
         self.luzes = []
         self.flocos = []
@@ -297,11 +299,22 @@ class ArvoreDeNatal:
         self._ultimo_segundo = -1
         self._dialogo_aberto = False
         self._proxima_verificacao = time.monotonic()
+        self._info_atualizacao = None
+        self.aviso_atualizacao = False
+        self._ultimo_pisca = -1
         self._desenhar()
         self._vincular_eventos()
         self.root.after(INTERVALO_MS, self._animar)
         self.root.after(INTERVALO_VERIFICACAO_MS,
                         self._verificar_periodicamente)
+
+    @staticmethod
+    def _carregar_logo():
+        """Carrega o logo embutido; None se o Tk não suportar o formato."""
+        try:
+            return tk.PhotoImage(data=recursos.LOGO_40)
+        except tk.TclError:
+            return None
 
     # ------------------------------------------------------------ posição/salvar
     def _limitar_posicao(self, x, y):
@@ -450,7 +463,18 @@ class ArvoreDeNatal:
                 CX + 26 * math.cos(angulo), CY_LOGO + 26 * math.sin(angulo),
                 fill=AZUL_CLARO, width=2,
             ))
-        self.canvas.create_image(CX, CY_LOGO, image=self.logo)
+        if self.logo is not None:
+            self.canvas.create_image(CX, CY_LOGO, image=self.logo)
+        else:
+            # Fallback vetorial, para a árvore nunca ficar sem a marca.
+            self.canvas.create_oval(
+                CX - 18, CY_LOGO - 18, CX + 18, CY_LOGO + 18,
+                fill=AZUL_GUIMEPA, outline=AZUL_CLARO,
+            )
+            self.canvas.create_text(
+                CX, CY_LOGO, text="GUIMEPA",
+                font=splash.escolher_fonte(7), fill=BRANCO,
+            )
 
     def _desenhar_luzes(self):
         for indice, (x, y) in enumerate(POSICOES_LUZES):
@@ -466,7 +490,7 @@ class ArvoreDeNatal:
             self.luzes.append(luz)
 
     def _desenhar_controles(self):
-        """Botões de configuração (esquerda) e fechar (direita), fora do logo."""
+        """Fechar no topo e engrenagem com aviso logo abaixo, à direita."""
         # Fechar: círculo vermelho com um × branco.
         self.canvas.create_oval(
             121, 5, 135, 19, fill="#C62828", outline="#7F0000",
@@ -481,26 +505,36 @@ class ArvoreDeNatal:
             tags=("fechar_btn", "controle"),
         )
 
-        # Configuração: engrenagem simples desenhada com círculo e raios.
-        self.canvas.create_oval(
-            5, 5, 19, 19, fill=AZUL_GUIMEPA, outline=AZUL_ESCURO,
-            tags=("config_btn", "controle"),
-        )
-        self.canvas.create_oval(
-            9, 9, 15, 15, fill=AZUL_ESCURO, outline="",
-            tags=("config_btn", "controle"),
-        )
-        for x1, y1, x2, y2 in (
-            (11, 3, 13, 7), (11, 21, 13, 17),
-            (3, 11, 7, 13), (21, 11, 17, 13),
-        ):
+        # Configuração: engrenagem de 8 dentes, abaixo do botão de fechar.
+        gx, gy = 128, 32
+        for i in range(8):
+            angulo = i * math.pi / 4
             self.canvas.create_line(
-                x1, y1, x2, y2, fill=AZUL_ESCURO, width=2,
+                gx + 6 * math.cos(angulo), gy + 6 * math.sin(angulo),
+                gx + 9 * math.cos(angulo), gy + 9 * math.sin(angulo),
+                fill=AZUL_ESCURO, width=2,
                 tags=("config_btn", "controle"),
             )
+        self.canvas.create_oval(
+            gx - 7, gy - 7, gx + 7, gy + 7,
+            fill=AZUL_GUIMEPA, outline=AZUL_ESCURO, width=1,
+            tags=("config_btn", "controle"),
+        )
+        self.canvas.create_oval(
+            gx - 3, gy - 3, gx + 3, gy + 3,
+            fill=AZUL_ESCURO, outline="",
+            tags=("config_btn", "controle"),
+        )
+
+        # Aviso piscando de atualização disponível.
+        self.id_badge = self.canvas.create_oval(
+            112, 22, 120, 30, fill="#FF3D00", outline=BRANCO, width=1,
+            state="hidden", tags=("badge_update", "controle"),
+        )
 
         self.canvas.tag_bind("fechar_btn", "<Button-1>", self.fechar)
         self.canvas.tag_bind("config_btn", "<Button-1>", self._abrir_config)
+        self.canvas.tag_bind("badge_update", "<Button-1>", self._abrir_config)
         self.canvas.tag_bind(
             "controle", "<Enter>",
             lambda _e: self.canvas.config(cursor="hand2"),
@@ -552,6 +586,14 @@ class ArvoreDeNatal:
         self._menu_config = menu  # mantém referência enquanto o menu está aberto
         self._var_autostart = tk.BooleanVar(value=configuracao.ativo())
         self._var_contagem = tk.BooleanVar(value=self.mostrar_contagem)
+        if self._info_atualizacao is not None:
+            menu.add_command(
+                label="Atualização disponível v{}".format(
+                    self._info_atualizacao.get("versao", "?")),
+                command=lambda: self._oferecer_atualizacao(
+                    self._info_atualizacao, ignorar_pausa=True),
+            )
+            menu.add_separator()
         menu.add_checkbutton(
             label="Iniciar com o Windows", variable=self._var_autostart,
             command=lambda: self._definir_autostart(self._var_autostart.get()),
@@ -605,7 +647,24 @@ class ArvoreDeNatal:
         except Exception:
             return
         if info:
-            self.root.after(0, lambda: self._oferecer_atualizacao(info))
+            self.root.after(0, lambda: self._sinalizar_atualizacao(info))
+
+    def _sinalizar_atualizacao(self, info):
+        """Acende o emblema piscante; o diálogo só abre se o usuário clicar."""
+        self._info_atualizacao = info
+        self.aviso_atualizacao = True
+        try:
+            self.canvas.itemconfig(self.id_badge, state="normal")
+        except tk.TclError:
+            pass
+
+    def _limpar_aviso(self):
+        self.aviso_atualizacao = False
+        self._info_atualizacao = None
+        try:
+            self.canvas.itemconfig(self.id_badge, state="hidden")
+        except tk.TclError:
+            pass
 
     def _oferecer_atualizacao(self, info, ignorar_pausa=False):
         if self._dialogo_aberto:
@@ -631,6 +690,7 @@ class ArvoreDeNatal:
                 )
         finally:
             self._dialogo_aberto = False
+            self._limpar_aviso()
 
     def _verificar_agora(self):
         try:
@@ -667,6 +727,9 @@ class ArvoreDeNatal:
         if segundo != self._ultimo_segundo:
             self._ultimo_segundo = segundo
             self._atualizar_contagem()
+            if self.aviso_atualizacao:
+                cor = "#FF3D00" if segundo % 2 == 0 else "#FFCA28"
+                self.canvas.itemconfig(self.id_badge, fill=cor)
 
         self.root.after(INTERVALO_MS, self._animar)
 
