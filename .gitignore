@@ -4,3 +4,4 @@ dist_*/
 *.spec
 __pycache__/
 *.pyc
+posicao.json
