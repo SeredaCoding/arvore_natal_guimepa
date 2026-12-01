@@ -650,6 +650,9 @@ if __name__ == "__main__":
     # Primeira execução: liga o autostart, a menos que o usuário o tenha
     # desativado explicitamente numa execução anterior.
     configuracao.garantir_autostart_inicial()
+    if getattr(sys, "frozen", False):
+        # Depois de uma atualização o exe pode estar numa pasta nova.
+        configuracao.sincronizar_autostart()
 
     # Atualização: se houver nova versão e o usuário aceitar, aplica e sai.
     # NATAL_SEM_UPDATE=1 permite pular a checagem (útil em testes/offline).

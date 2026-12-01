@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.2.0"
+VERSAO = "1.2.1"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 

@@ -88,6 +88,12 @@ def garantir_autostart_inicial(exe=None, winreg_mod=None):
         salvar_preferencias(dados)
 
 
+def sincronizar_autostart(winreg_mod=None):
+    """Após uma atualização, aponta o autostart para o exe em execução."""
+    if carregar_preferencias().get("autostart", True):
+        ativar(winreg_mod=winreg_mod)
+
+
 def ativo(winreg_mod=None):
     """True se a inicialização automática estiver ligada."""
     if sys.platform == "win32":
