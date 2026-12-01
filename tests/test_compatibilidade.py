@@ -8,6 +8,8 @@ import hashlib
 import io
 import json
 import sys
+import time
+import types
 from datetime import datetime, timedelta
 import tempfile
 import unittest
@@ -402,9 +404,55 @@ class TestFalhaDeAtualizacao(unittest.TestCase):
         self.assertFalse(resultado)
 
 
+class TestVerificacaoPeriodica(unittest.TestCase):
+    class Stub:
+        _verificar_periodicamente = app.ArvoreDeNatal._verificar_periodicamente
+        _checar_em_secundario = app.ArvoreDeNatal._checar_em_secundario
+        _oferecer_atualizacao = app.ArvoreDeNatal._oferecer_atualizacao
+
+        def __init__(self):
+            self.root = types.SimpleNamespace(after=mock.Mock())
+            self._dialogo_aberto = False
+            self._proxima_verificacao = 0
+            self.fechar = mock.Mock()
+
+    def test_intervalo_e_de_20_minutos(self):
+        self.assertEqual(app.INTERVALO_VERIFICACAO_MS, 20 * 60 * 1000)
+
+    def test_agenda_e_inicia_thread(self):
+        alvo = self.Stub()
+        with mock.patch.object(app.threading, "Thread") as thread:
+            alvo._verificar_periodicamente()
+            thread.assert_called_once()
+            kwargs = thread.call_args.kwargs
+            self.assertTrue(kwargs["daemon"])
+        alvo.root.after.assert_called_once_with(
+            app.INTERVALO_VERIFICACAO_MS, alvo._verificar_periodicamente
+        )
+
+    def test_dialogo_aberto_nao_inicia_thread(self):
+        alvo = self.Stub()
+        alvo._dialogo_aberto = True
+        with mock.patch.object(app.threading, "Thread") as thread:
+            alvo._verificar_periodicamente()
+            thread.assert_not_called()
+
+    def test_recusa_suspende_por_uma_hora(self):
+        alvo = self.Stub()
+        alvo._proxima_verificacao = time.monotonic() + 100
+        with mock.patch.object(atualizador, "confirmar_atualizacao",
+                               return_value=False) as confirmar:
+            alvo._oferecer_atualizacao({"versao": "1.2.3"})
+            confirmar.assert_not_called()
+            alvo._oferecer_atualizacao(
+                {"versao": "1.2.3"}, ignorar_pausa=True)
+            confirmar.assert_called_once()
+
+
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
     PERMITIDAS = {
-        "json", "math", "random", "sys", "os", "shutil", "time", "tkinter",
+        "json", "math", "random", "sys", "os", "shutil", "time", "threading",
+        "tkinter",
         "functools",
         "datetime",
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
