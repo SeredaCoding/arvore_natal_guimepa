@@ -2,12 +2,15 @@
 Verificação e aplicação de atualizações pelo GitHub — somente biblioteca padrão.
 
 O manifesto `version.json` fica na raiz do repositório público. O exe é
-baixado de um Release, validado por SHA256 e trocado por um atualizador
-temporário (no Windows o executável em execução não pode ser sobrescrito).
+baixado de um Release, validado por SHA256 e salvo numa pasta própria do
+perfil do usuário. O novo exe é lançado diretamente dali — sem sobrescrever
+o executável em execução e sem corrida com a extração temporária do anterior.
 """
 
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,7 +18,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSAO_LOCAL = "1.2.0"
+VERSAO_LOCAL = "1.2.1"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 URL_MANIFESTO = (
     "https://raw.githubusercontent.com/{}/main/version.json".format(REPO)
@@ -176,23 +179,33 @@ def baixar(url, destino, sha256, timeout=TIMEOUT * 4):
     return True
 
 
-def gerar_script_atualizador(novo, destino, script):
-    """Texto do VBS que troca o exe depois que este processo terminou."""
+def pasta_instalacao():
+    """Pasta gravável do perfil onde as versões baixadas ficam salvas."""
+    local = os.environ.get("LOCALAPPDATA")
+    base = Path(local) if local else Path.home() / "AppData" / "Local"
+    return base / "NatalGuimepa"
+
+
+def gerar_script_lancamento(destino, novo, script):
+    """VBS que apenas lança o novo exe; não sobrescreve nada em execução."""
     return '''Set ws = CreateObject("WScript.Shell")
-WScript.Sleep 1500
-Set fso = CreateObject("Scripting.FileSystemObject")
-fso.CopyFile "{novo}", "{destino}", True
+WScript.Sleep 2500
 ws.Run Chr(34) & "{destino}" & Chr(34), 1, False
 On Error Resume Next
+Set fso = CreateObject("Scripting.FileSystemObject")
 fso.DeleteFile "{novo}", True
 fso.DeleteFile "{script}", True
-'''.format(novo=novo, destino=destino, script=script)
+'''.format(destino=destino, novo=novo, script=script)
 
 
-def aplicar_atualizacao(info, exe_atual=None, diretorio_temp=None):
-    """Baixa, valida, agenda a troca e retorna True se o app deve sair."""
+def aplicar_atualizacao(info, exe_atual=None, diretorio_temp=None,
+                        destino_final=None):
+    """Baixa, valida, salva a nova versão e a lança. True se o app deve sair."""
     global ULTIMO_ERRO
-    exe = Path(exe_atual or sys.executable).resolve()
+    versao = str(info.get("versao", "nova")).lstrip("vV")
+    destino = Path(destino_final) if destino_final else (
+        pasta_instalacao() / "Natal_Guimepa_{}.exe".format(versao)
+    )
     base = Path(diretorio_temp or tempfile.gettempdir())
     pasta = base / "natal_guimepa_update"
     pasta.mkdir(parents=True, exist_ok=True)
@@ -203,8 +216,15 @@ def aplicar_atualizacao(info, exe_atual=None, diretorio_temp=None):
     if not baixar(info["url"], novo, info["sha256"]):
         return False
 
+    try:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(novo, destino)
+    except OSError as exc:
+        ULTIMO_ERRO = "Não foi possível salvar a nova versão: {}".format(exc)
+        return False
+
     script.write_text(
-        gerar_script_atualizador(novo, exe, script), encoding="utf-8"
+        gerar_script_lancamento(destino, novo, script), encoding="utf-8"
     )
     sinalizadores = getattr(subprocess, "CREATE_NO_WINDOW", 0) | \
         getattr(subprocess, "DETACHED_PROCESS", 0)

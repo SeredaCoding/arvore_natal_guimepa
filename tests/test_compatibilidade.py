@@ -120,16 +120,34 @@ class TestDownload(unittest.TestCase):
                     atualizador.baixar("https://x/y", destino, "hash_errado")
                 )
 
-    def test_script_do_atualizador(self):
-        texto = atualizador.gerar_script_atualizador(
-            "C:/temp/novo.exe", "C:/App/Natal_Guimepa.exe",
-            "C:/temp/atualizar.vbs",
+    def test_script_de_lancamento(self):
+        texto = atualizador.gerar_script_lancamento(
+            "C:/AppData/NatalGuimepa/Natal_Guimepa_1.2.1.exe",
+            "C:/temp/novo.exe", "C:/temp/atualizar.vbs",
         )
-        self.assertIn("WScript.Sleep 1500", texto)
-        self.assertIn("C:/temp/novo.exe", texto)
-        self.assertIn("C:/App/Natal_Guimepa.exe", texto)
-        self.assertIn("fso.CopyFile", texto)
+        self.assertIn("WScript.Sleep 2500", texto)
+        self.assertIn("Natal_Guimepa_1.2.1.exe", texto)
         self.assertIn("ws.Run", texto)
+        self.assertNotIn("CopyFile", texto)
+
+    def test_nova_versao_salva_em_pasta_propria(self):
+        def falso_baixar(url, destino, sha, timeout=None):
+            Path(destino).write_bytes(b"exe de teste")
+            return True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "Natal_Guimepa_1.2.1.exe"
+            with mock.patch.object(atualizador, "baixar",
+                                   side_effect=falso_baixar), \
+                 mock.patch.object(atualizador.subprocess, "Popen") as popen:
+                ok = atualizador.aplicar_atualizacao(
+                    {"url": "https://x/exe", "sha256": "abc",
+                     "versao": "1.2.1"},
+                    diretorio_temp=tmp, destino_final=destino,
+                )
+                self.assertTrue(ok)
+                popen.assert_called_once()
+            self.assertEqual(destino.read_bytes(), b"exe de teste")
 
 
 class TestAutostart(unittest.TestCase):
@@ -350,8 +368,18 @@ class TestPreferencias(unittest.TestCase):
         self.assertIn("--autostart", comando)
         self.assertIn("arvore.py", comando)
 
+    def test_sincronizar_autostart_respeita_desativado(self):
+        configuracao.definir_preferencia("autostart", False)
+        with mock.patch.object(configuracao, "ativar") as ativar:
+            configuracao.sincronizar_autostart()
+            ativar.assert_not_called()
+        configuracao.definir_preferencia("autostart", True)
+        with mock.patch.object(configuracao, "ativar") as ativar:
+            configuracao.sincronizar_autostart()
+            ativar.assert_called_once()
+
     def test_url_do_release(self):
-        self.assertIn("v1.2.0", atualizador.url_release("1.2.0"))
+        self.assertIn("v1.2.1", atualizador.url_release("1.2.1"))
 
 
 class TestFalhaDeAtualizacao(unittest.TestCase):
@@ -376,7 +404,8 @@ class TestFalhaDeAtualizacao(unittest.TestCase):
 
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
     PERMITIDAS = {
-        "json", "math", "random", "sys", "os", "time", "tkinter", "functools",
+        "json", "math", "random", "sys", "os", "shutil", "time", "tkinter",
+        "functools",
         "datetime",
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
         "platform", "winreg", "ctypes", "re", "atualizador", "configuracao",
