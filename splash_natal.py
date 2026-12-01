@@ -1,8 +1,9 @@
 """
-Tela de abertura "Feliz Natal Guimepa".
+Tela de abertura Guimepa.
 
-Cobre a área virtual inteira (todos os monitores) com neve e gradiente,
-enquanto a mensagem viaja de um monitor para o outro. Fade-in/fade-out.
+De 23/12 a 31/12 (hora de Brasília) mostra "FELIZ NATAL"; antes disso,
+mostra uma contagem regressiva viva até 23/12. Cobre todos os monitores,
+com neve, gradiente e a mensagem viajando de um monitor para o outro.
 Pula com clique, Enter ou ESC.
 """
 
@@ -12,6 +13,7 @@ import sys
 import time
 import tkinter as tk
 import tkinter.font as tkfont
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,6 +30,44 @@ ARQUIVO_LOGO = "guimepa-logo-160.png"
 AZUL_GUIMEPA = "#4BBDF3"
 AZUL_CLARO = "#8FD9FF"
 BRANCO = "#FFFFFF"
+
+# Brasília não tem horário de verão desde 2019: sempre UTC-3.
+FUSO_BRASILIA = timezone(timedelta(hours=-3), "BRT")
+DIA_FELIZ_NATAL = (12, 23)
+
+
+def agora_brasilia():
+    """Data/hora atual no fuso de Brasília."""
+    return datetime.now(FUSO_BRASILIA)
+
+
+def eh_epoca_natal(agora=None):
+    """True de 23/12 a 31/12 (hora de Brasília)."""
+    agora = agora or agora_brasilia()
+    return (agora.month, agora.day) >= DIA_FELIZ_NATAL
+
+
+def alvo_natal(agora=None):
+    """Meia-noite de 23/12 do ano corrente, em Brasília."""
+    agora = agora or agora_brasilia()
+    return datetime(
+        agora.year, DIA_FELIZ_NATAL[0], DIA_FELIZ_NATAL[1],
+        tzinfo=FUSO_BRASILIA,
+    )
+
+
+def formatar_contagem(agora=None, alvo=None):
+    """Contagem regressiva até 23/12: '21d 12h 00m 00s'."""
+    agora = agora or agora_brasilia()
+    alvo = alvo or alvo_natal(agora)
+    restante = alvo - agora
+    if restante.total_seconds() <= 0:
+        return "00d 00h 00m 00s"
+    horas, segundos = divmod(restante.seconds, 3600)
+    minutos, segundos = divmod(segundos, 60)
+    return "{:02d}d {:02d}h {:02d}m {:02d}s".format(
+        restante.days, horas, minutos, segundos
+    )
 
 
 def caminho_recurso(nome):
@@ -232,6 +272,9 @@ class SplashNatal:
         self.brilhos = []
         self.mensagem = []
         self.pos_mensagem = self.centros[0]
+        self.modo_natal = eh_epoca_natal()
+        self.texto_dinamico = None
+        self.texto_contagem_atual = None
 
         self._desenhar_fundo()
         self._desenhar_mensagem()
@@ -261,7 +304,16 @@ class SplashNatal:
         """Monta o conjunto de itens que vai viajar entre os monitores."""
         cx, cy = self.centros[0]
         tamanho = max(56, min(104, self.largura // len(self.monitores) // 24))
-        fonte_titulo = escolher_fonte(tamanho)
+        em_natal = self.modo_natal
+
+        titulo = "FELIZ NATAL" if em_natal else "NATAL GUIMEPA EM"
+        segunda = "Guimepa" if em_natal else formatar_contagem()
+        legenda = ("Um Natal iluminado para todos" if em_natal
+                   else "Chega em 23 de dezembro - horário de Brasília")
+        tam_titulo = tamanho if em_natal else max(40, tamanho - 14)
+        tam_segunda = (max(28, tamanho // 2) if em_natal
+                       else max(34, tamanho - 6))
+        fonte_titulo = escolher_fonte(tam_titulo)
 
         self.logo = tk.PhotoImage(file=str(caminho_recurso(ARQUIVO_LOGO)))
         self.mensagem.append(
@@ -270,28 +322,31 @@ class SplashNatal:
 
         y_texto = cy - tamanho * 0.15
         self.brilho_texto = self.canvas.create_text(
-            cx, y_texto, text="FELIZ NATAL",
-            font=(fonte_titulo[0], tamanho + 7, "bold"),
+            cx, y_texto, text=titulo,
+            font=(fonte_titulo[0], tam_titulo + 7, "bold"),
             fill="#1E6FA8",
+        )
+        id_segunda = self.canvas.create_text(
+            cx, y_texto + tamanho * 0.95, text=segunda,
+            font=escolher_fonte(tam_segunda),
+            fill=AZUL_GUIMEPA if em_natal else AZUL_CLARO,
         )
         self.mensagem.extend((
             self.brilho_texto,
             self.canvas.create_text(
-                cx, y_texto, text="FELIZ NATAL",
-                font=fonte_titulo, fill=BRANCO,
+                cx, y_texto, text=titulo, font=fonte_titulo, fill=BRANCO,
             ),
-            self.canvas.create_text(
-                cx, y_texto + tamanho * 0.95, text="Guimepa",
-                font=escolher_fonte(max(28, tamanho // 2)),
-                fill=AZUL_GUIMEPA,
-            ),
+            id_segunda,
             self.canvas.create_text(
                 cx, y_texto + tamanho * 1.55,
-                text="Um Natal iluminado para todos",
+                text=legenda,
                 font=(fonte_titulo[0], max(14, tamanho // 5), "normal"),
                 fill=AZUL_CLARO,
             ),
         ))
+        if not em_natal:
+            self.texto_dinamico = id_segunda
+            self.texto_contagem_atual = segunda
         self._desenhar_brilhos(cx, cy)
 
     def _desenhar_neve(self):
@@ -381,6 +436,12 @@ class SplashNatal:
             cor = misturar("#1E6FA8", BRANCO, brilho)
             for item in linhas:
                 self.canvas.itemconfig(item, fill=cor)
+
+        if self.texto_dinamico is not None:
+            novo_texto = formatar_contagem()
+            if novo_texto != self.texto_contagem_atual:
+                self.canvas.itemconfig(self.texto_dinamico, text=novo_texto)
+                self.texto_contagem_atual = novo_texto
 
         self._id = self.root.after(QUADRO_MS, self._animar)
 

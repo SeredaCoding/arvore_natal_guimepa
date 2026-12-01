@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import sys
+from datetime import datetime, timedelta
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +21,7 @@ sys.path.insert(0, str(RAIZ))
 import atualizador  # noqa: E402
 import compatibilidade  # noqa: E402
 import configuracao  # noqa: E402
+import splash_natal as splash  # noqa: E402
 import arvore_natal_guimepa as app  # noqa: E402
 
 
@@ -34,10 +36,17 @@ class RespostaFalsa(io.BytesIO):
         return False
 
 
-def manifesto(valor="1.0.1", url="https://github.com/x/y/releases/a.exe",
+def versao_relativa(delta):
+    """Versão acima/abaixo/igual à embutida no exe, conforme o delta."""
+    partes = atualizador.VERSAO_LOCAL.split(".")
+    partes[-1] = str(max(0, int(partes[-1]) + delta))
+    return ".".join(partes)
+
+
+def manifesto(valor=None, url="https://github.com/x/y/releases/a.exe",
               sha="abc123"):
     return {
-        "versao": valor,
+        "versao": valor or versao_relativa(1),
         "notas": "teste",
         "windows": {"url": url, "sha256": sha},
     }
@@ -51,10 +60,14 @@ class TestVersoes(unittest.TestCase):
         self.assertEqual(atualizador.versao_como_tupla(None), (0, 0, 0))
 
     def test_comparacao_de_versoes(self):
-        self.assertTrue(atualizador.nova_versao_disponivel(manifesto("1.0.1")))
-        self.assertTrue(atualizador.nova_versao_disponivel(manifesto("2.0.0")))
-        self.assertFalse(atualizador.nova_versao_disponivel(manifesto("1.0.0")))
-        self.assertFalse(atualizador.nova_versao_disponivel(manifesto("0.9.9")))
+        self.assertTrue(atualizador.nova_versao_disponivel(
+            manifesto(versao_relativa(1))))
+        self.assertTrue(atualizador.nova_versao_disponivel(
+            manifesto("99.0.0")))
+        self.assertFalse(atualizador.nova_versao_disponivel(
+            manifesto(versao_relativa(0))))
+        self.assertFalse(atualizador.nova_versao_disponivel(
+            manifesto(versao_relativa(-1))))
 
 
 class TestVerificacao(unittest.TestCase):
@@ -73,7 +86,7 @@ class TestVerificacao(unittest.TestCase):
         with mock.patch.object(atualizador.urllib.request, "urlopen",
                                return_value=RespostaFalsa(dados)):
             info = atualizador.verificar_atualizacao()
-        self.assertEqual(info["versao"], "1.0.1")
+        self.assertEqual(info["versao"], versao_relativa(1))
         self.assertEqual(info["sha256"], "abc123")
 
     def test_url_http_e_rejeitada(self):
@@ -83,7 +96,7 @@ class TestVerificacao(unittest.TestCase):
             self.assertIsNone(atualizador.verificar_atualizacao())
 
     def test_versao_igual_nao_gera_atualizacao(self):
-        dados = json.dumps(manifesto("1.0.0")).encode()
+        dados = json.dumps(manifesto(versao_relativa(0))).encode()
         with mock.patch.object(atualizador.urllib.request, "urlopen",
                                return_value=RespostaFalsa(dados)):
             self.assertIsNone(atualizador.verificar_atualizacao())
@@ -232,9 +245,49 @@ class TestCompatibilidadeWindows(unittest.TestCase):
         ))
 
 
+class TestHorarioDeBrasilia(unittest.TestCase):
+    def test_fuso_utc_menos_tres(self):
+        self.assertEqual(
+            splash.FUSO_BRASILIA.utcoffset(datetime(2026, 12, 1)),
+            timedelta(hours=-3),
+        )
+
+    def test_mensagem_so_no_dia_23(self):
+        fuso = splash.FUSO_BRASILIA
+        self.assertFalse(
+            splash.eh_epoca_natal(datetime(2026, 12, 22, 23, 59, tzinfo=fuso)))
+        self.assertTrue(
+            splash.eh_epoca_natal(datetime(2026, 12, 23, 0, 0, tzinfo=fuso)))
+        self.assertTrue(
+            splash.eh_epoca_natal(datetime(2026, 12, 31, 23, 0, tzinfo=fuso)))
+        self.assertFalse(
+            splash.eh_epoca_natal(datetime(2027, 1, 1, 0, 0, tzinfo=fuso)))
+
+    def test_formato_da_contagem(self):
+        fuso = splash.FUSO_BRASILIA
+        self.assertEqual(
+            splash.formatar_contagem(datetime(2026, 12, 1, 12, 0, tzinfo=fuso)),
+            "21d 12h 00m 00s",
+        )
+        self.assertEqual(
+            splash.formatar_contagem(
+                datetime(2026, 12, 22, 23, 59, 59, tzinfo=fuso)),
+            "00d 00h 00m 01s",
+        )
+        self.assertEqual(
+            splash.formatar_contagem(datetime(2026, 12, 23, 0, 0, tzinfo=fuso)),
+            "00d 00h 00m 00s",
+        )
+
+    def test_alvo_ano_seguinte(self):
+        alvo = splash.alvo_natal(datetime(2027, 1, 5, tzinfo=splash.FUSO_BRASILIA))
+        self.assertEqual((alvo.year, alvo.month, alvo.day), (2027, 12, 23))
+
+
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
     PERMITIDAS = {
         "json", "math", "random", "sys", "os", "time", "tkinter", "functools",
+        "datetime",
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
         "platform", "winreg", "ctypes", "re", "atualizador", "configuracao",
         "compatibilidade", "splash_natal", "unittest", "ast", "io",
