@@ -14,9 +14,14 @@ A árvore pode ser **arrastada** para qualquer monitor. Botões:
 
 - **×** (canto superior direito): fechar
 - **engrenagem** (canto superior esquerdo): menu com
-  - Iniciar com o Windows (liga/desliga)
+  - Iniciar com o Windows (ligado por padrão)
+  - Mostrar contagem abaixo da árvore (ligado por padrão)
   - Verificar atualizações agora
   - Fechar
+
+De 23 a 25/12 (hora de Brasília) a splash mostra "FELIZ NATAL". Antes disso
+(e depois de 25/12) ela mostra a contagem regressiva até o próximo dia 23.
+A contagem também aparece abaixo da árvore e pode ser desativada no menu.
 
 Atalhos: `ESC` ou botão direito fecham a árvore.
 

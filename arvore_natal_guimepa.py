@@ -29,10 +29,11 @@ from tkinter import messagebox
 
 import atualizador
 import configuracao
+import splash_natal as splash
 
 # ------------------------------------------------------------------ configuração
 LARGURA = 140
-ALTURA = 180
+ALTURA = 210  # espaço extra para a contagem abaixo da árvore
 MARGEM_DIREITA = 16
 MARGEM_INFERIOR = 56  # deixa a árvore acima da barra de tarefas do Windows
 INTERVALO_MS = 100    # 10 fps: suave e bem leve
@@ -284,6 +285,10 @@ class ArvoreDeNatal:
         self.flocos = []
         self.tempo = 0.0
         self._arraste = None
+        self.mostrar_contagem = configuracao.preferencia("mostrar_contagem", True)
+        self.id_contagem = None
+        self.contagem_atual = None
+        self._ultimo_segundo = -1
         self._desenhar()
         self._vincular_eventos()
         self.root.after(INTERVALO_MS, self._animar)
@@ -335,6 +340,25 @@ class ArvoreDeNatal:
         self._desenhar_logo()
         self._desenhar_luzes()
         self._desenhar_controles()
+        self._desenhar_contagem()
+
+    def _desenhar_contagem(self):
+        """Rótulo de contagem regressiva abaixo dos presentes."""
+        self.id_contagem = self.canvas.create_text(
+            CX, 193, text="", font=splash.escolher_fonte(9),
+            fill=AZUL_CLARO, tags="contagem_arvore",
+        )
+        self._atualizar_contagem()
+        if not self.mostrar_contagem:
+            self.canvas.itemconfig(self.id_contagem, state="hidden")
+
+    def _atualizar_contagem(self):
+        if self.id_contagem is None:
+            return
+        texto = splash.formatar_contagem(futura=True)
+        if texto != self.contagem_atual:
+            self.canvas.itemconfig(self.id_contagem, text=texto)
+            self.contagem_atual = texto
 
     def _desenhar_neve(self):
         for _ in range(QUANTIDADE_FLOCOS):
@@ -511,10 +535,16 @@ class ArvoreDeNatal:
         """Menu popup com autostart, checagem manual e fechar."""
         menu = tk.Menu(self.root, tearoff=0)
         self._menu_config = menu  # mantém referência enquanto o menu está aberto
-        ligado = tk.BooleanVar(value=configuracao.ativo())
+        self._var_autostart = tk.BooleanVar(value=configuracao.ativo())
+        self._var_contagem = tk.BooleanVar(value=self.mostrar_contagem)
         menu.add_checkbutton(
-            label="Iniciar com o Windows", variable=ligado,
-            command=lambda: self._definir_autostart(ligado.get()),
+            label="Iniciar com o Windows", variable=self._var_autostart,
+            command=lambda: self._definir_autostart(self._var_autostart.get()),
+        )
+        menu.add_checkbutton(
+            label="Mostrar contagem abaixo da árvore",
+            variable=self._var_contagem,
+            command=lambda: self._definir_contagem(self._var_contagem.get()),
         )
         menu.add_command(
             label="Verificar atualizações agora", command=self._verificar_agora,
@@ -529,12 +559,20 @@ class ArvoreDeNatal:
 
     def _definir_autostart(self, ligado):
         ok = configuracao.ativar() if ligado else configuracao.desativar()
-        if not ok:
+        if ok:
+            configuracao.definir_preferencia("autostart", ligado)
+        else:
             messagebox.showerror(
                 "Configuração",
                 "Não foi possível alterar a inicialização automática.",
                 parent=self.root,
             )
+
+    def _definir_contagem(self, ligado):
+        self.mostrar_contagem = ligado
+        configuracao.definir_preferencia("mostrar_contagem", ligado)
+        estado = "normal" if ligado else "hidden"
+        self.canvas.itemconfig(self.id_contagem, state=estado)
 
     def _verificar_agora(self):
         try:
@@ -547,6 +585,14 @@ class ArvoreDeNatal:
             elif atualizador.confirmar_atualizacao(info, parent=self.root):
                 if atualizador.aplicar_atualizacao(info):
                     self.fechar()
+                else:
+                    atualizador.avisar_erro(
+                        "Não foi possível baixar a versão {}.\n\n{}".format(
+                            info.get("versao", "?"),
+                            atualizador.ULTIMO_ERRO or "Erro desconhecido.",
+                        ),
+                        versao=info.get("versao"), parent=self.root,
+                    )
         except Exception:
             messagebox.showerror(
                 "Atualizações", "Não foi possível verificar atualizações.",
@@ -567,6 +613,11 @@ class ArvoreDeNatal:
         for luz in self.luzes:
             luz.atualizar(self.tempo, self.canvas)
         self._animar_logo()
+
+        segundo = int(self.tempo)
+        if segundo != self._ultimo_segundo:
+            self._ultimo_segundo = segundo
+            self._atualizar_contagem()
 
         self.root.after(INTERVALO_MS, self._animar)
 
@@ -596,6 +647,10 @@ if __name__ == "__main__":
     # No autostart, deixa o Windows terminar de carregar antes de aparecer.
     esperar_inicializacao(sys.argv)
 
+    # Primeira execução: liga o autostart, a menos que o usuário o tenha
+    # desativado explicitamente numa execução anterior.
+    configuracao.garantir_autostart_inicial()
+
     # Atualização: se houver nova versão e o usuário aceitar, aplica e sai.
     # NATAL_SEM_UPDATE=1 permite pular a checagem (útil em testes/offline).
     if os.environ.get("NATAL_SEM_UPDATE") != "1":
@@ -604,13 +659,20 @@ if __name__ == "__main__":
             if info and atualizador.confirmar_atualizacao(info):
                 if atualizador.aplicar_atualizacao(info):
                     sys.exit(0)
+                atualizador.avisar_erro(
+                    "Não foi possível baixar a versão {}.\n\n{}".format(
+                        info.get("versao", "?"),
+                        atualizador.ULTIMO_ERRO or "Erro desconhecido.",
+                    ),
+                    versao=info.get("versao"),
+                )
         except Exception:
             pass  # sem rede não impede o uso
 
     # Tela de abertura: aparece nos dois monitores e fecha antes da árvore.
     try:
-        from splash_natal import SplashNatal
-    except ImportError:
+        SplashNatal = splash.SplashNatal
+    except AttributeError:
         SplashNatal = None
     if SplashNatal is not None:
         SplashNatal().root.mainloop()

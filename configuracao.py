@@ -4,6 +4,7 @@ Inicialização automática com o Windows (HKCU\Run, sem precisar de administrad
 No Linux usa o padrão XDG (~/.config/autostart) para manter paridade.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -23,12 +24,68 @@ def caminho_executavel():
 
 def comando_autostart(exe=None):
     """Comando gravado no registro, com o sinalizador de inicialização."""
-    alvo = Path(exe) if exe else caminho_executavel()
-    return '"{}" --autostart'.format(alvo)
+    if exe:
+        alvo = Path(exe)
+        if alvo.suffix.lower() == ".exe":
+            return '"{}" --autostart'.format(alvo)
+        return '"{}" "{}" --autostart'.format(sys.executable, alvo)
+    if getattr(sys, "frozen", False):
+        return '"{}" --autostart'.format(Path(sys.executable).resolve())
+    # Em desenvolvimento: python.exe + caminho do script.
+    return '"{}" "{}" --autostart'.format(
+        sys.executable, Path(sys.argv[0]).resolve()
+    )
 
 
 def arquivo_desktop():
     return Path.home() / ".config" / "autostart" / NOME_DESKTOP
+
+
+def arquivo_preferencias():
+    """Preferências do usuário no perfil (gravável mesmo no exe isolado)."""
+    return Path.home() / ".natal_guimepa_config.json"
+
+
+def carregar_preferencias():
+    """Lê o JSON de preferências; devolve {} se ausente ou inválido."""
+    try:
+        dados = json.loads(
+            arquivo_preferencias().read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+def salvar_preferencias(dados):
+    try:
+        arquivo_preferencias().write_text(
+            json.dumps(dados, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return True
+    except OSError:
+        return False
+
+
+def preferencia(nome, padrao=True):
+    return carregar_preferencias().get(nome, padrao)
+
+
+def definir_preferencia(nome, valor):
+    dados = carregar_preferencias()
+    dados[nome] = bool(valor)
+    return salvar_preferencias(dados)
+
+
+def garantir_autostart_inicial(exe=None, winreg_mod=None):
+    """Ativa o autostart na primeira execução; respeita preferência salva."""
+    dados = carregar_preferencias()
+    if "autostart" in dados:
+        return
+    if ativar(exe=exe, winreg_mod=winreg_mod):
+        dados["autostart"] = True
+        salvar_preferencias(dados)
 
 
 def ativo(winreg_mod=None):

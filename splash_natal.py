@@ -42,24 +42,41 @@ def agora_brasilia():
 
 
 def eh_epoca_natal(agora=None):
-    """True de 23/12 a 31/12 (hora de Brasília)."""
+    """True somente de 23 a 25/12 (hora de Brasília)."""
     agora = agora or agora_brasilia()
-    return (agora.month, agora.day) >= DIA_FELIZ_NATAL
+    return (12, 23) <= (agora.month, agora.day) <= (12, 25)
 
 
 def alvo_natal(agora=None):
-    """Meia-noite de 23/12 do ano corrente, em Brasília."""
+    """Meia-noite de 23/12; após 25/12 passa para o ano seguinte."""
     agora = agora or agora_brasilia()
+    if (agora.month, agora.day) > (12, 25):
+        ano = agora.year + 1
+    else:
+        ano = agora.year
     return datetime(
-        agora.year, DIA_FELIZ_NATAL[0], DIA_FELIZ_NATAL[1],
+        ano, DIA_FELIZ_NATAL[0], DIA_FELIZ_NATAL[1],
         tzinfo=FUSO_BRASILIA,
     )
 
 
-def formatar_contagem(agora=None, alvo=None):
+def alvo_contagem_futura(agora=None):
+    """Próximo 23/12 ainda no futuro (usado pela contagem da árvore)."""
+    agora = agora or agora_brasilia()
+    alvo = alvo_natal(agora)
+    if alvo <= agora:
+        alvo = datetime(
+            agora.year + 1, DIA_FELIZ_NATAL[0], DIA_FELIZ_NATAL[1],
+            tzinfo=FUSO_BRASILIA,
+        )
+    return alvo
+
+
+def formatar_contagem(agora=None, alvo=None, futura=False):
     """Contagem regressiva até 23/12: '21d 12h 00m 00s'."""
     agora = agora or agora_brasilia()
-    alvo = alvo or alvo_natal(agora)
+    if alvo is None:
+        alvo = alvo_contagem_futura(agora) if futura else alvo_natal(agora)
     restante = alvo - agora
     if restante.total_seconds() <= 0:
         return "00d 00h 00m 00s"
