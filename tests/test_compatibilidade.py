@@ -79,35 +79,36 @@ class TestVersoes(unittest.TestCase):
 
 class TestVerificacao(unittest.TestCase):
     def test_offline_nao_quebra(self):
-        with mock.patch.object(atualizador.urllib.request, "urlopen",
+        with mock.patch.object(atualizador, "_carregar_manifesto",
                                side_effect=error.URLError("sem rede")):
             self.assertIsNone(atualizador.verificar_atualizacao())
 
     def test_json_invalido(self):
-        with mock.patch.object(atualizador.urllib.request, "urlopen",
-                               return_value=RespostaFalsa(b"{ invalido")):
+        with mock.patch.object(atualizador, "_carregar_manifesto",
+                               return_value="{ invalido"):
             self.assertIsNone(atualizador.verificar_atualizacao())
 
     def test_manifesto_valido(self):
-        dados = json.dumps(manifesto(), ensure_ascii=False).encode("utf-8")
-        with mock.patch.object(atualizador.urllib.request, "urlopen",
-                               return_value=RespostaFalsa(dados)):
+        with mock.patch.object(atualizador, "_carregar_manifesto",
+                               return_value=manifesto()):
             info = atualizador.verificar_atualizacao()
         self.assertEqual(info["versao"], versao_relativa(1))
         self.assertEqual(info["sha256"], "abc123")
         self.assertEqual(info["mensagem_hash"], "abc123")
 
     def test_url_http_e_rejeitada(self):
-        dados = json.dumps(manifesto(url="http://inseguro/x.exe")).encode()
-        with mock.patch.object(atualizador.urllib.request, "urlopen",
-                               return_value=RespostaFalsa(dados)):
+        with mock.patch.object(atualizador, "_carregar_manifesto",
+                               return_value=manifesto(
+                                   url="http://inseguro/x.exe")):
             self.assertIsNone(atualizador.verificar_atualizacao())
 
     def test_versao_igual_nao_gera_atualizacao(self):
-        dados = json.dumps(manifesto(versao_relativa(0))).encode()
-        with mock.patch.object(atualizador.urllib.request, "urlopen",
-                               return_value=RespostaFalsa(dados)):
+        with mock.patch.object(atualizador, "_carregar_manifesto",
+                               return_value=manifesto(versao_relativa(0))):
             self.assertIsNone(atualizador.verificar_atualizacao())
+
+    def test_fonte_api_evita_cache_do_raw(self):
+        self.assertIn("/contents/version.json", atualizador.URL_API_MANIFESTO)
 
 
 class TestDownload(unittest.TestCase):

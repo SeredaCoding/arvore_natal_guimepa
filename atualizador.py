@@ -7,6 +7,7 @@ perfil do usuário. O novo exe é lançado diretamente dali — sem sobrescrever
 o executável em execução e sem corrida com a extração temporária do anterior.
 """
 
+import base64
 import hashlib
 import json
 import os
@@ -18,10 +19,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSAO_LOCAL = "1.2.4"
+VERSAO_LOCAL = "1.2.5"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 URL_MANIFESTO = (
     "https://raw.githubusercontent.com/{}/main/version.json".format(REPO)
+)
+URL_API_MANIFESTO = (
+    "https://api.github.com/repos/{}/contents/version.json?ref=main".format(REPO)
 )
 TIMEOUT = 6
 ULTIMO_ERRO = ""
@@ -50,12 +54,32 @@ def nova_versao_disponivel(manifesto):
     ) > versao_como_tupla(VERSAO_LOCAL)
 
 
+def _carregar_manifesto(url=URL_MANIFESTO):
+    """Lê o version.json pela API (sem cache do CDN) com fallback no raw."""
+    requisicao = urllib.request.Request(
+        URL_API_MANIFESTO,
+        headers={
+            "User-Agent": "NatalGuimepa",
+            "Accept": "application/vnd.github+json",
+            "Cache-Control": "no-cache",
+        },
+    )
+    try:
+        with urllib.request.urlopen(requisicao, timeout=TIMEOUT) as resposta:
+            dados = json.load(resposta)
+        return json.loads(
+            base64.b64decode(dados["content"]).decode("utf-8")
+        )
+    except Exception:
+        with urllib.request.urlopen(url, timeout=TIMEOUT) as resposta:
+            return json.load(resposta)
+
+
 def verificar_atualizacao(url=URL_MANIFESTO):
     """Lê o manifesto; devolve dados da versão nova ou None (silencioso)."""
     try:
-        with urllib.request.urlopen(url, timeout=TIMEOUT) as resposta:
-            dados = json.load(resposta)
-    except (urllib.error.URLError, OSError, ValueError):
+        dados = _carregar_manifesto(url)
+    except (urllib.error.URLError, OSError, ValueError, KeyError):
         return None
 
     if not isinstance(dados, dict) or not nova_versao_disponivel(dados):
