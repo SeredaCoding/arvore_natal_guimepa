@@ -24,6 +24,8 @@ sys.path.insert(0, str(RAIZ))
 import atualizador  # noqa: E402
 import compatibilidade  # noqa: E402
 import configuracao  # noqa: E402
+import construir  # noqa: E402
+import mensagem  # noqa: E402
 import recursos  # noqa: E402
 import splash_natal as splash  # noqa: E402
 import arvore_natal_guimepa as app  # noqa: E402
@@ -51,6 +53,7 @@ def manifesto(valor=None, url="https://github.com/x/y/releases/a.exe",
               sha="abc123"):
     return {
         "versao": valor or versao_relativa(1),
+        "mensagem_hash": "abc123",
         "notas": "teste",
         "windows": {"url": url, "sha256": sha},
     }
@@ -92,6 +95,7 @@ class TestVerificacao(unittest.TestCase):
             info = atualizador.verificar_atualizacao()
         self.assertEqual(info["versao"], versao_relativa(1))
         self.assertEqual(info["sha256"], "abc123")
+        self.assertEqual(info["mensagem_hash"], "abc123")
 
     def test_url_http_e_rejeitada(self):
         dados = json.dumps(manifesto(url="http://inseguro/x.exe")).encode()
@@ -419,6 +423,7 @@ class TestVerificacaoPeriodica(unittest.TestCase):
             self.canvas = types.SimpleNamespace(itemconfig=mock.Mock())
             self.id_badge = 1
             self._dialogo_aberto = False
+            self._verificando = False
             self._proxima_verificacao = 0
             self._info_atualizacao = None
             self.aviso_atualizacao = False
@@ -465,6 +470,33 @@ class TestVerificacaoPeriodica(unittest.TestCase):
                 {"versao": "1.2.4"}, ignorar_pausa=True)
         self.assertFalse(alvo.aviso_atualizacao)
 
+    def test_atualizacao_automatica_sem_dialogo(self):
+        alvo = self.Stub()
+        info = {"versao": "1.2.5", "url": "https://x/exe", "sha256": "a"}
+        with mock.patch.object(atualizador, "verificar_atualizacao",
+                               return_value=info), \
+             mock.patch.object(app, "atualizacao_automatica",
+                               return_value=True), \
+             mock.patch.object(atualizador, "aplicar_atualizacao",
+                               return_value=True) as aplicar, \
+             mock.patch.object(atualizador, "confirmar_atualizacao") as confirmar:
+            alvo._checar_em_secundario()
+            aplicar.assert_called_once_with(info)
+            confirmar.assert_not_called()
+        self.assertFalse(alvo._verificando)
+
+    def test_modo_manual_nao_baixa(self):
+        alvo = self.Stub()
+        info = {"versao": "1.2.5", "url": "https://x/exe", "sha256": "a"}
+        with mock.patch.object(atualizador, "verificar_atualizacao",
+                               return_value=info), \
+             mock.patch.object(app, "atualizacao_automatica",
+                               return_value=False), \
+             mock.patch.object(atualizador, "aplicar_atualizacao") as aplicar:
+            alvo._checar_em_secundario()
+            aplicar.assert_not_called()
+        alvo.root.after.assert_any_call(0, mock.ANY)
+
     def test_recusa_suspende_por_uma_hora(self):
         alvo = self.Stub()
         alvo._proxima_verificacao = time.monotonic() + 100
@@ -475,6 +507,26 @@ class TestVerificacaoPeriodica(unittest.TestCase):
             alvo._oferecer_atualizacao(
                 {"versao": "1.2.3"}, ignorar_pausa=True)
             confirmar.assert_called_once()
+
+
+class TestMensagemEAtualizacao(unittest.TestCase):
+    def test_hash_da_mensagem_e_valido(self):
+        self.assertEqual(len(mensagem.MENSAGEM_HASH), 64)
+        self.assertEqual(
+            mensagem.MENSAGEM_HASH, construir.calcular_hash_mensagem())
+
+    def test_splash_so_quando_mensagem_muda(self):
+        self.assertFalse(app.deve_mostrar_splash(mensagem.MENSAGEM_HASH))
+        self.assertTrue(app.deve_mostrar_splash("hash-antigo"))
+        self.assertTrue(app.deve_mostrar_splash(None))
+
+    def test_atualizacao_automatica_padrao_ligada(self):
+        with mock.patch.object(configuracao, "preferencia",
+                               return_value=False):
+            self.assertTrue(app.atualizacao_automatica())
+        with mock.patch.object(configuracao, "preferencia",
+                               return_value=True):
+            self.assertFalse(app.atualizacao_automatica())
 
 
 class TestEmbalagem(unittest.TestCase):
@@ -499,7 +551,7 @@ class TestEmbalagem(unittest.TestCase):
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
     PERMITIDAS = {
         "json", "math", "random", "sys", "os", "shutil", "time", "threading",
-        "base64", "recursos", "tkinter",
+        "base64", "recursos", "mensagem", "tkinter",
         "functools",
         "datetime",
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
@@ -512,6 +564,7 @@ class TestSomenteBibliotecaPadrao(unittest.TestCase):
         arquivos = (
             "arvore_natal_guimepa.py", "splash_natal.py", "atualizador.py",
             "configuracao.py", "compatibilidade.py", "recursos.py",
+            "mensagem.py",
         )
         for nome in arquivos:
             with self.subTest(arquivo=nome):

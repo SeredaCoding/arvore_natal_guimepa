@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSAO_LOCAL = "1.2.3"
+VERSAO_LOCAL = "1.2.4"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 URL_MANIFESTO = (
     "https://raw.githubusercontent.com/{}/main/version.json".format(REPO)
@@ -72,6 +72,7 @@ def verificar_atualizacao(url=URL_MANIFESTO):
 
     return {
         "versao": dados.get("versao"),
+        "mensagem_hash": dados.get("mensagem_hash"),
         "notas": dados.get("notas", ""),
         "url": url_asset,
         "sha256": str(sha).lower(),

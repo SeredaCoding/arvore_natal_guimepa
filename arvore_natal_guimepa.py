@@ -30,6 +30,7 @@ from tkinter import messagebox
 
 import atualizador
 import configuracao
+import mensagem
 import recursos
 import splash_natal as splash
 
@@ -192,6 +193,28 @@ def esperar_inicializacao(argv, dormir=time.sleep, segundos=10):
         dormir(segundos)
 
 
+def deve_mostrar_splash(hash_salvo):
+    """Só mostra a introdução quando o conteúdo da mensagem mudou."""
+    return hash_salvo != mensagem.MENSAGEM_HASH
+
+
+def atualizacao_automatica():
+    """Padrão é ligada; o usuário pode desativar no menu."""
+    return not configuracao.preferencia(
+        "desativar_atualizacao_automatica", False)
+
+
+def avisar_falha_atualizacao(info, parent=None):
+    """Mostra o motivo da falha de download sem fechar a aplicação."""
+    atualizador.avisar_erro(
+        "Não foi possível baixar a versão {}.\n\n{}".format(
+            info.get("versao", "?"),
+            atualizador.ULTIMO_ERRO or "Erro desconhecido.",
+        ),
+        versao=info.get("versao"), parent=parent,
+    )
+
+
 # --------------------------------------------------------------------- luzinha
 class Luz:
     """Halo suave + núcleo brilhante, com piscar lento e imprevisível."""
@@ -298,6 +321,7 @@ class ArvoreDeNatal:
         self.contagem_atual = None
         self._ultimo_segundo = -1
         self._dialogo_aberto = False
+        self._verificando = False
         self._proxima_verificacao = time.monotonic()
         self._info_atualizacao = None
         self.aviso_atualizacao = False
@@ -586,6 +610,8 @@ class ArvoreDeNatal:
         self._menu_config = menu  # mantém referência enquanto o menu está aberto
         self._var_autostart = tk.BooleanVar(value=configuracao.ativo())
         self._var_contagem = tk.BooleanVar(value=self.mostrar_contagem)
+        self._var_auto_update = tk.BooleanVar(value=configuracao.preferencia(
+            "desativar_atualizacao_automatica", False))
         if self._info_atualizacao is not None:
             menu.add_command(
                 label="Atualização disponível v{}".format(
@@ -602,6 +628,12 @@ class ArvoreDeNatal:
             label="Mostrar contagem abaixo da árvore",
             variable=self._var_contagem,
             command=lambda: self._definir_contagem(self._var_contagem.get()),
+        )
+        menu.add_checkbutton(
+            label="Desativar atualização automática",
+            variable=self._var_auto_update,
+            command=lambda: self._definir_atualizacao_automatica(
+                self._var_auto_update.get()),
         )
         menu.add_command(
             label="Verificar atualizações agora", command=self._verificar_agora,
@@ -636,8 +668,10 @@ class ArvoreDeNatal:
         """Reagenda a checagem e consulta o GitHub sem bloquear a animação."""
         self.root.after(INTERVALO_VERIFICACAO_MS,
                         self._verificar_periodicamente)
-        if self._dialogo_aberto or time.monotonic() < self._proxima_verificacao:
+        if self._dialogo_aberto or self._verificando or \
+                time.monotonic() < self._proxima_verificacao:
             return
+        self._verificando = True
         threading.Thread(target=self._checar_em_secundario,
                          daemon=True).start()
 
@@ -645,9 +679,25 @@ class ArvoreDeNatal:
         try:
             info = atualizador.verificar_atualizacao()
         except Exception:
+            info = None
+        finally:
+            self._verificando = False
+        if not info:
             return
-        if info:
-            self.root.after(0, lambda: self._sinalizar_atualizacao(info))
+
+        self.root.after(0, lambda: self._sinalizar_atualizacao(info))
+        if not atualizacao_automatica():
+            return  # modo manual: só acende o aviso e espera o usuário
+
+        if atualizador.aplicar_atualizacao(info):
+            self.root.after(1500, self.fechar)
+        else:
+            self.root.after(
+                0, lambda: avisar_falha_atualizacao(info, self.root))
+
+    def _definir_atualizacao_automatica(self, desativar):
+        configuracao.definir_preferencia(
+            "desativar_atualizacao_automatica", desativar)
 
     def _sinalizar_atualizacao(self, info):
         """Acende o emblema piscante; o diálogo só abre se o usuário clicar."""
@@ -766,29 +816,28 @@ if __name__ == "__main__":
         # Depois de uma atualização o exe pode estar numa pasta nova.
         configuracao.sincronizar_autostart()
 
-    # Atualização: se houver nova versão e o usuário aceitar, aplica e sai.
+    # Atualização: automática por padrão; só pergunta se o usuário desativou.
     # NATAL_SEM_UPDATE=1 permite pular a checagem (útil em testes/offline).
     if os.environ.get("NATAL_SEM_UPDATE") != "1":
         try:
             info = atualizador.verificar_atualizacao()
-            if info and atualizador.confirmar_atualizacao(info):
-                if atualizador.aplicar_atualizacao(info):
-                    sys.exit(0)
-                atualizador.avisar_erro(
-                    "Não foi possível baixar a versão {}.\n\n{}".format(
-                        info.get("versao", "?"),
-                        atualizador.ULTIMO_ERRO or "Erro desconhecido.",
-                    ),
-                    versao=info.get("versao"),
-                )
+            if info:
+                if atualizacao_automatica() or \
+                        atualizador.confirmar_atualizacao(info):
+                    if atualizador.aplicar_atualizacao(info):
+                        sys.exit(0)
+                    avisar_falha_atualizacao(info)
         except Exception:
             pass  # sem rede não impede o uso
 
-    # Tela de abertura: aparece nos dois monitores e fecha antes da árvore.
+    # Splash só quando a mensagem mudou desde a última vez exibida.
     try:
         SplashNatal = splash.SplashNatal
     except AttributeError:
         SplashNatal = None
-    if SplashNatal is not None:
+    if SplashNatal is not None and deve_mostrar_splash(
+            configuracao.preferencia("ultima_mensagem_hash")):
         SplashNatal().root.mainloop()
+        configuracao.definir_preferencia(
+            "ultima_mensagem_hash", mensagem.MENSAGEM_HASH)
     ArvoreDeNatal().root.mainloop()
