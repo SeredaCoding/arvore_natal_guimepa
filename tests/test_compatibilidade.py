@@ -692,6 +692,33 @@ class TestPersonagensPorFoto(unittest.TestCase):
         texto = (RAIZ / "personagens_widget.py").read_text(encoding="utf-8")
         self.assertIn("tag_raise(self.item)", texto)
         self.assertIn('tag_lower(self.item, "controle")', texto)
+        self.assertIn('canvas.tag_lower("luz", "personagem")', texto)
+        self.assertIn('canvas.tag_raise("controle")', texto)
+
+    def test_redesenhar_luzes_devolve_personagens_para_a_frente(self):
+        alvo = types.SimpleNamespace(
+            canvas=mock.Mock(),
+            luzes=[1, 2, 3],
+            _desenhar_luzes=mock.Mock(),
+            _reposicionar_personagens=mock.Mock(),
+        )
+        app.ArvoreDeNatal._redesenhar_luzes(alvo)
+        alvo.canvas.delete.assert_called_with("luz")
+        alvo._desenhar_luzes.assert_called_once()
+        alvo._reposicionar_personagens.assert_called_once_with()
+
+    def test_reposicionar_personagens_ordena_o_canvas(self):
+        canvas = mock.Mock()
+        canvas.find_withtag.return_value = (7,)
+        personagens_widget.reposicionar_personagens(canvas)
+        canvas.tag_raise.assert_any_call("personagem")
+        canvas.tag_lower.assert_called_once_with("luz", "personagem")
+        canvas.tag_raise.assert_any_call("controle")
+
+    def test_reposicionar_personagens_ignora_erro_do_canvas(self):
+        canvas = mock.Mock()
+        canvas.find_withtag.side_effect = __import__("tkinter").TclError("x")
+        personagens_widget.reposicionar_personagens(canvas)
 
     def test_personagens_tem_pernas_nos_frames(self):
         imagem = gerador.desenhar_personagem(

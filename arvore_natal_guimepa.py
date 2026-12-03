@@ -784,6 +784,13 @@ class ArvoreDeNatal:
         self.canvas.delete("luz")
         self.luzes = []
         self._desenhar_luzes()
+        # As luzes são recriadas por cima no canvas: devolve os personagens
+        # para a frente delas (e atrás dos botões), como na montagem inicial.
+        self._reposicionar_personagens()
+
+    def _reposicionar_personagens(self):
+        """Personagens à frente das luzes e atrás dos controles."""
+        personagens_widget.reposicionar_personagens(self.canvas)
 
     def _desenhar_controles(self):
         """Fechar no topo e engrenagem com aviso logo abaixo, à direita."""

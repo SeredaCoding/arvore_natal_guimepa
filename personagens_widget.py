@@ -25,6 +25,22 @@ TAMANHO_SPRITE_BASE = 64
 LINHA_PISO_BASE = 176
 
 
+def reposicionar_personagens(canvas):
+    """Personagens na frente das luzes e atrás dos botões de controle.
+
+    O Tk empilha os itens na ordem de criação; as luzes são recriadas
+    quando o pisca-pisca muda e ficariam por cima dos personagens.
+    """
+    try:
+        if not canvas.find_withtag("personagem"):
+            return
+        canvas.tag_raise("personagem")
+        canvas.tag_lower("luz", "personagem")
+        canvas.tag_raise("controle")
+    except tk.TclError:
+        pass
+
+
 class PersonagemAnimado:
     """Personagem que caminha da esquerda para a direita no piso da árvore."""
 
@@ -70,6 +86,7 @@ class PersonagemAnimado:
             canvas.tag_lower(self.item, "controle")
         except tk.TclError:
             pass
+        reposicionar_personagens(canvas)
 
     def atualizar(self, dt):
         self.idade += dt
