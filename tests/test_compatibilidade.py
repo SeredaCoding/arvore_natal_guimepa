@@ -8,6 +8,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 import sys
 import time
 import types
@@ -15,19 +16,33 @@ from datetime import datetime, timedelta
 import tempfile
 import unittest
 from pathlib import Path
+
+import numpy as np
+from PIL import Image
 from unittest import mock
 from urllib import error
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
+import arvore_layout  # noqa: E402
 import atualizador  # noqa: E402
 import compatibilidade  # noqa: E402
+import debug as launcher_debug  # noqa: E402
 import configuracao  # noqa: E402
 import construir  # noqa: E402
+import efeitos  # noqa: E402
+import gerador_personagens  # noqa: E402
+import personagens_widget  # noqa: E402
+import gerenciador_personagens  # noqa: E402
+import gerenciador_ui  # noqa: E402
+import gerador_personagens as gerador  # noqa: E402
+import gerenciador_personagens as gerenciador  # noqa: E402
 import mensagem  # noqa: E402
+import personagens_widget  # noqa: E402
 import recursos  # noqa: E402
 import splash_natal as splash  # noqa: E402
+import sprites_externos  # noqa: E402
 import arvore_natal_guimepa as app  # noqa: E402
 
 
@@ -332,7 +347,7 @@ class TestHorarioDeBrasilia(unittest.TestCase):
         self.assertTrue(texto.startswith("363d"))
 
     def test_janela_da_arvore_tem_espaco_para_contagem(self):
-        self.assertEqual(app.ALTURA, 210)
+        self.assertEqual(app.dimensoes(1.0), (140, 235))
 
 
 class TestPreferencias(unittest.TestCase):
@@ -543,6 +558,322 @@ class TestMensagemEAtualizacao(unittest.TestCase):
             self.assertFalse(app.atualizacao_automatica())
 
 
+class TestEscalaEEfeitos(unittest.TestCase):
+    def test_visual_da_arvore_referencia(self):
+        self.assertEqual(len(app.GUIRLANDAS), 3)
+        self.assertEqual(app.LOGO_CONFIG_BASE, (116, 64))
+        self.assertGreaterEqual(len(arvore_layout.BOLAS_BASE), 10)
+        self.assertAlmostEqual(
+            arvore_layout.ESTRELA_CENTRO_BASE[0], 70, delta=3)
+        self.assertAlmostEqual(
+            arvore_layout.ESTRELA_CENTRO_BASE[1], 23, delta=3)
+        self.assertIn(app.AZUL_GUIMEPA, app.PALETA_LUZES)
+        for escala, chave in app.CHAVES_ARVORE.items():
+            dados = base64.b64decode(
+                getattr(recursos, "ARVORE_{}".format(chave)))
+            self.assertEqual(dados[:8], b"\x89PNG\r\n\x1a\n")
+        texto = (RAIZ / "arvore_natal_guimepa.py").read_text(encoding="utf-8")
+        self.assertIn("id_arte", texto)
+
+    def test_dimensoes_por_escala(self):
+        self.assertEqual(app.dimensoes(0.75), (105, 176))
+        self.assertEqual(app.dimensoes(1.0), (140, 235))
+        self.assertEqual(app.dimensoes(1.25), (175, 294))
+        self.assertEqual(app.dimensoes(1.5), (210, 352))
+        self.assertEqual(app.ESCALAS, (0.75, 1.0, 1.25, 1.5))
+
+    def test_efeitos_criam_e_removem_itens(self):
+        canvas = types.SimpleNamespace(
+            create_image=mock.Mock(return_value=1),
+            create_oval=mock.Mock(return_value=2),
+            create_line=mock.Mock(return_value=3),
+            coords=mock.Mock(), itemconfig=mock.Mock(),
+            tag_lower=mock.Mock(), delete=mock.Mock(),
+        )
+        for nome in efeitos.NOMES:
+            with self.subTest(efeito=nome):
+                efeito = efeitos.criar_efeito(
+                    nome, canvas, 140, 210,
+                    imagem_factory=lambda _dados: object(),
+                )
+                self.assertIsNotNone(efeito)
+                self.assertTrue(efeito.atualizar(0.1))
+                efeito.destruir()
+                canvas.delete.assert_called()
+        self.assertIsNone(efeitos.criar_efeito(
+            "inexistente", canvas, 140, 210,
+            imagem_factory=lambda _dados: object(),
+        ))
+
+    def test_estrela_cai_rapido(self):
+        canvas = types.SimpleNamespace(
+            create_image=mock.Mock(return_value=1),
+            create_line=mock.Mock(return_value=2),
+            coords=mock.Mock(), tag_lower=mock.Mock(), delete=mock.Mock(),
+        )
+        estrela = efeitos.Estrela(
+            canvas, 140, 210, imagem_factory=lambda _d: object())
+        self.assertLessEqual(estrela.duracao, 2.0)
+
+    def test_intervalo_dos_efeitos(self):
+        self.assertEqual(app.INTERVALO_EFEITO_MIN_S, 45)
+        self.assertEqual(app.INTERVALO_EFEITO_MAX_S, 90)
+        self.assertEqual(app.MAX_EFEITOS, 2)
+
+
+class TestPersonagensPorFoto(unittest.TestCase):
+    def _face_sintetica(self):
+        face = np.full((100, 100, 3), 180, dtype=np.uint8)
+        face[5:30, 25:75] = (35, 35, 35)     # cabelo escuro em BGR
+        face[45:65, 20:45] = (110, 150, 210)  # pele
+        return face
+
+    def test_cartoon_e_tracos_sao_locais(self):
+        face = self._face_sintetica()
+        cartoon = gerador.cartoonizar(face)
+        self.assertIsInstance(cartoon, Image.Image)
+        tracos = gerador.extrair_tracos(face)
+        self.assertIn("pele", tracos)
+        self.assertIn("cabelo", tracos)
+        self.assertIn("barba", tracos)
+        self.assertRegex(tracos["pele"], r"^#[0-9a-f]{6}$")
+
+    def test_foto_muda_o_desenho_do_rosto(self):
+        base = dict(gerador.TRAIT_PADRAO)
+        procedural = gerador.desenhar_personagem(base)
+        com_foto = dict(base)
+        com_foto["_foto_rosto"] = Image.new(
+            "RGBA", (64, 64), (10, 120, 200, 255))
+        self.assertNotEqual(
+            procedural.tobytes(),
+            gerador.desenhar_personagem(com_foto).tobytes(),
+        )
+
+    def test_grupo_de_personagens_nunca_e_um(self):
+        agendador = personagens_widget.AgendadorPersonagens(
+            mock.Mock(), 140, 210, lambda valor: valor)
+        with mock.patch.dict(os.environ,
+                             {"NATAL_DEBUG_PERSONAGEM": "1077"}):
+            grupo = agendador._escolher_grupo()
+        self.assertEqual(len(grupo), 1)
+        self.assertEqual(grupo[0], "1077")
+
+    def test_exibicao_no_chao_e_maior(self):
+        self.assertEqual(personagens_widget.GRUPO_MAX, 3)
+        self.assertGreaterEqual(personagens_widget.DURACAO_EXIBICAO_S, 6)
+        self.assertEqual(personagens_widget.TAMANHO_SPRITE_BASE, 64)
+        self.assertGreaterEqual(personagens_widget.LINHA_PISO_BASE, 170)
+
+    def test_personagens_caminham_da_esquerda(self):
+        self.assertGreater(personagens_widget.VELOCIDADE_CAMINHADA, 0)
+        self.assertGreater(personagens_widget.ATRASO_ENTRE_PERSONAGENS, 0)
+
+    def test_personagens_ficam_acima_das_luzes(self):
+        texto = (RAIZ / "personagens_widget.py").read_text(encoding="utf-8")
+        self.assertIn("tag_raise(self.item)", texto)
+        self.assertIn('tag_lower(self.item, "controle")', texto)
+
+    def test_personagens_tem_pernas_nos_frames(self):
+        imagem = gerador.desenhar_personagem(
+            dict(gerador.TRAIT_PADRAO), "andando", 0)
+        pixels = np.array(imagem.convert("RGB"))
+        botas = np.all(pixels == np.array([38, 50, 56]), axis=2)
+        self.assertTrue(botas.any())
+
+    def test_configuracao_do_pisca_pisca(self):
+        self.assertEqual(len(app.PADROES_LUZES), 5)
+        self.assertNotIn("rena", efeitos.NOMES)
+        self.assertEqual(set(app.VELOCIDADES_LUZES), {"lenta", "normal", "rapida"})
+        self.assertEqual(set(app.PALETAS_LUZES),
+                         {"natalina", "guimepa", "multicolorida"})
+        self.assertEqual(set(app.INTENSIDADES_LUZES),
+                         {"fraca", "normal", "forte"})
+        self.assertGreater(app.VELOCIDADES_LUZES["rapida"],
+                           app.VELOCIDADES_LUZES["lenta"] * 3)
+        self.assertGreater(app.INTENSIDADES_LUZES["forte"],
+                           app.INTENSIDADES_LUZES["fraca"])
+
+    def test_nenhum_personagem_tem_cachecol(self):
+        cadastros = gerenciador_personagens.carregar_manifesto()
+        self.assertTrue(cadastros)
+        for dados in cadastros.values():
+            self.assertEqual(dados["traicos"].get("acessorio"), "none")
+
+    def test_previa_do_gerenciador_usa_foto(self):
+        dados = {
+            "origem_face": "foto",
+            "personagem_base": "antigo/personagem_v1.png",
+            "animacoes": {"idle": {"diretorio": "1077/sprites/idle/"}},
+        }
+        relativo, rotulo = gerenciador_ui.GerenciadorUI.previa_do_personagem(
+            None, dados)
+        self.assertIn("frame_00.png", str(relativo))
+        self.assertEqual(rotulo, "Prévia da foto")
+
+    def test_sprites_externos_persistem(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
+                sprites_externos.salvar({"1077": {"idle": ["abc"]}})
+                disponiveis = sprites_externos.disponiveis({"1": {}})
+                self.assertIn("1077", disponiveis)
+                self.assertEqual(disponiveis["1077"]["idle"], ["abc"])
+
+    def test_tracos_da_foto_sem_rosto(self):
+        with mock.patch.object(gerador, "extrair_face", return_value=None):
+            self.assertIsNone(gerador.tracos_da_foto("foto.jpg"))
+
+
+class TestLauncherDebug(unittest.TestCase):
+    def test_opcoes_do_launcher(self):
+        args = launcher_debug.parse_argumentos([
+            "--efeito", "noel", "--escala", "1.5",
+            "--posicao", "120,340", "--hud", "--sem-update", "--fps", "30",
+        ])
+        self.assertEqual(args.efeito, "noel")
+        self.assertEqual(args.escala, "1.5")
+        self.assertEqual(args.posicao, "120,340")
+        self.assertTrue(args.hud)
+        self.assertTrue(args.sem_update)
+        self.assertEqual(args.fps, 30.0)
+
+    def test_ambiente_e_configurado(self):
+        args = launcher_debug.parse_argumentos([
+            "--efeito", "todos", "--escala", "1", "--hud",
+            "--forcar-splash", "--log", "C:/tmp/debug.log",
+        ])
+        with mock.patch.dict(os.environ, {}, clear=True):
+            launcher_debug.configurar_ambiente(args)
+            self.assertEqual(os.environ["NATAL_DEBUG_EFEITO"], "ciclo")
+            self.assertEqual(os.environ["NATAL_DEBUG_ESCALA"], "1.0")
+            self.assertEqual(os.environ["NATAL_DEBUG_HUD"], "1")
+            self.assertEqual(os.environ["NATAL_DEBUG_FORCAR_SPLASH"], "1")
+            self.assertIn("debug.log", os.environ["NATAL_DEBUG_LOG"])
+
+    def test_sprites_em_ascii(self):
+        linhas = launcher_debug.sprite_em_ascii(recursos.SPRITE_NOEL)
+        self.assertGreater(len(linhas), 5)
+        self.assertTrue(all(isinstance(linha, str) for linha in linhas))
+        self.assertTrue(any("#" in linha for linha in linhas))
+
+    def test_menu_debug_apenas_no_modo_debug(self):
+        with mock.patch.object(app.build_info, "DEBUG", False):
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertFalse(app.modo_debug())
+                os.environ["NATAL_DEBUG"] = "1"
+                self.assertTrue(app.modo_debug())
+        with mock.patch.object(app.build_info, "DEBUG", True):
+            self.assertTrue(app.modo_debug())
+
+    def test_assets_no_exe_sao_persistentes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(gerenciador_personagens.sys, "frozen",
+                                   True, create=True), \
+                 mock.patch.object(gerenciador_personagens.sys, "_MEIPASS",
+                                   str(RAIZ), create=True), \
+                 mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
+                antigo = (Path(tmp) / "NatalGuimepa" / "assets"
+                          / "personagens")
+                antigo.mkdir(parents=True, exist_ok=True)
+                (antigo / "manifest.json").write_text("{}", encoding="utf-8")
+                (antigo / "seed_version.txt").write_text(
+                    "antigo", encoding="utf-8")
+
+                destino = gerenciador_personagens.raiz_assets()
+                self.assertTrue((destino / "manifest.json").exists())
+                cadastros = gerenciador_personagens.carregar_manifesto()
+                self.assertEqual(len(cadastros), 31)
+                self.assertTrue(
+                    all(v.get("aprovado") for v in cadastros.values()))
+
+    def test_splash_tem_botao_e_watchdog(self):
+        texto = (RAIZ / "splash_natal.py").read_text(encoding="utf-8")
+        self.assertIn("fechar_splash", texto)
+        self.assertIn("after(15000", texto)
+        self.assertIn("focus_force", texto)
+
+    def test_menu_depurar_inclui_personagens(self):
+        texto = (RAIZ / "arvore_natal_guimepa.py").read_text(encoding="utf-8")
+        self.assertIn('label="Personagens"', texto)
+        self.assertIn("_debug_abrir_gerenciador", texto)
+        self.assertIn("_debug_forcar_personagem", texto)
+
+    def test_build_debug_nao_toca_version_json(self):
+        texto = (RAIZ / "construir.py").read_text(encoding="utf-8")
+        self.assertIn('"--debug"', texto)
+        self.assertIn("Natal_Guimepa_DEBUG.exe", texto)
+        self.assertIn('"dist_debug"', texto)
+
+
+class TestPersonagensProcedurais(unittest.TestCase):
+    def test_geracao_deterministica_e_transparente(self):
+        traicos = dict(gerador.TRAIT_PADRAO)
+        traicos["_id"] = "1198"
+        traicos["oculos"] = True
+        imagem = gerador.desenhar_personagem(traicos, "idle", 0)
+        self.assertEqual(imagem.mode, "RGBA")
+        self.assertEqual(imagem.size, (128, 128))
+        self.assertEqual(imagem.getpixel((0, 0))[3], 0)
+        segunda = gerador.desenhar_personagem(traicos, "idle", 0)
+        self.assertEqual(imagem.tobytes(), segunda.tobytes())
+
+    def test_animacoes_e_quadros(self):
+        traicos = dict(gerador.TRAIT_PADRAO)
+        traicos["_id"] = "215"
+        animacoes = gerador.gerar_animacoes("215", traicos)
+        self.assertEqual(
+            {nome: len(q) for nome, q in animacoes.items()},
+            {"idle": 4, "acenando": 6, "andando": 6, "comemorando": 6},
+        )
+
+    def test_interpretacao_de_nome_de_arquivo(self):
+        employee_id, nome = gerenciador.interpretar_nome(
+            "1198_MATEUS_SEREDA_CUTAS.jpg")
+        self.assertEqual(employee_id, "1198")
+        self.assertEqual(nome, "Mateus Sereda Cutas")
+        self.assertEqual(gerenciador.interpretar_nome("sem_id.jpg")[0], None)
+
+    def test_importacao_nao_altera_originais(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            origem = Path(tmp) / "fotos"
+            origem.mkdir()
+            arquivo = origem / "9999_TESTE_FUNcionario.jpg"
+            arquivo.write_bytes(b"conteudo falso")
+            antes = arquivo.read_bytes()
+            fotos = gerenciador.listar_fotos(origem)
+            self.assertEqual(len(fotos), 1)
+            self.assertEqual(fotos[0]["employee_id"], "9999")
+            self.assertEqual(arquivo.read_bytes(), antes)
+
+    def test_ciclo_de_aprovacao_com_assets_temporarios(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            with mock.patch.object(gerenciador, "ASSETS", base), \
+                 mock.patch.object(gerenciador, "MANIFESTO",
+                                   base / "manifest.json"):
+                foto = base / "origem.jpg"
+                foto.write_bytes(b"x")
+                gerenciador.cadastrar("9999", "Teste", [foto])
+                gerenciador.atualizar_traicos("9999", {"oculos": True})
+                gerenciador.gerar_base("9999")
+                self.assertFalse(gerenciador.obter("9999")["aprovado"])
+                self.assertIsNone(gerenciador.gerar_animacoes("9999"))
+                gerenciador.aprovar("9999", True)
+                animacoes = gerenciador.gerar_animacoes("9999")
+                self.assertEqual(set(animacoes), set(gerador.ANIMACOES))
+                self.assertTrue(gerenciador.aprovados())
+
+    def test_agendador_sem_personagens(self):
+        canvas = types.SimpleNamespace(
+            create_image=mock.Mock(return_value=1),
+            itemconfig=mock.Mock(), delete=mock.Mock(),
+            tag_lower=mock.Mock(),
+        )
+        agendador = personagens_widget.AgendadorPersonagens(
+            canvas, 140, 210, lambda v: v)
+        agendador.atualizar(0.1)
+        self.assertEqual(agendador.ativos, [])
+
+
 class TestEmbalagem(unittest.TestCase):
     def test_logos_embutidas_sao_png(self):
         self.assertEqual(
@@ -554,18 +885,24 @@ class TestEmbalagem(unittest.TestCase):
         texto = (RAIZ / "construir.py").read_text(encoding="utf-8")
         self.assertIn('"--noupx"', texto)
         self.assertIn('"--version-file"', texto)
-        self.assertNotIn('"--add-data"', texto)
+        posicao = texto.index('if debug and (PASTA / "assets").exists():')
+        self.assertIn('"--add-data"', texto[posicao:])
 
     def test_engrenagem_fica_abaixo_do_fechar(self):
         texto = (RAIZ / "arvore_natal_guimepa.py").read_text(encoding="utf-8")
-        self.assertIn("gx, gy = 128, 32", texto)
-        self.assertIn("121, 5, 135, 19", texto)
+        self.assertIn("gx, gy = p(128), p(32)", texto)
+        self.assertIn("p(121), p(5), p(135), p(19)", texto)
 
 
 class TestSomenteBibliotecaPadrao(unittest.TestCase):
     PERMITIDAS = {
         "json", "math", "random", "sys", "os", "shutil", "time", "threading",
-        "base64", "recursos", "mensagem", "tkinter",
+        "ssl", "certifi",
+        "base64", "recursos", "mensagem", "efeitos", "hud_debug",
+        "personagens_widget", "sprites_externos", "arvore_layout", "build_info",
+        "gerenciador_personagens",
+        "gerenciador_ui", "recursos_personagens", "construir", "importlib",
+        "tkinter",
         "functools",
         "datetime",
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
@@ -578,7 +915,7 @@ class TestSomenteBibliotecaPadrao(unittest.TestCase):
         arquivos = (
             "arvore_natal_guimepa.py", "splash_natal.py", "atualizador.py",
             "configuracao.py", "compatibilidade.py", "recursos.py",
-            "mensagem.py",
+            "mensagem.py", "efeitos.py",
         )
         for nome in arquivos:
             with self.subTest(arquivo=nome):

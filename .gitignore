@@ -6,3 +6,8 @@ __pycache__/
 *.pyc
 posicao.json
 version_info.txt
+.env
+*.key
+assets/personagens/*/fotos/
+assets/personagens/*/personagem_base/
+assets/personagens/*/sprites/

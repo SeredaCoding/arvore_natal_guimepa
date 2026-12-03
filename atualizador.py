@@ -13,13 +13,28 @@ import json
 import os
 import shutil
 import subprocess
+import ssl
 import sys
 import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSAO_LOCAL = "1.2.6"
+try:
+    import certifi
+    CONTEXTO_SSL = ssl.create_default_context(cafile=certifi.where())
+except Exception:
+    CONTEXTO_SSL = None
+
+
+def _urlopen(url, timeout):
+    """Abre HTTPS com o bundle de certificados embutido no executável."""
+    if CONTEXTO_SSL is None:
+        return urllib.request.urlopen(url, timeout=timeout)
+    return urllib.request.urlopen(url, timeout=timeout,
+                                  context=CONTEXTO_SSL)
+
+VERSAO_LOCAL = "1.2.7"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 URL_MANIFESTO = (
     "https://raw.githubusercontent.com/{}/main/version.json".format(REPO)
@@ -65,13 +80,13 @@ def _carregar_manifesto(url=URL_MANIFESTO):
         },
     )
     try:
-        with urllib.request.urlopen(requisicao, timeout=TIMEOUT) as resposta:
+        with _urlopen(requisicao, TIMEOUT) as resposta:
             dados = json.load(resposta)
         return json.loads(
             base64.b64decode(dados["content"]).decode("utf-8")
         )
     except Exception:
-        with urllib.request.urlopen(url, timeout=TIMEOUT) as resposta:
+        with _urlopen(url, TIMEOUT) as resposta:
             return json.load(resposta)
 
 
@@ -184,7 +199,7 @@ def baixar(url, destino, sha256, timeout=TIMEOUT * 4):
     ULTIMO_ERRO = ""
     resumo = hashlib.sha256()
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as resposta, \
+        with _urlopen(url, timeout) as resposta, \
                 open(destino, "wb") as arquivo:
             while True:
                 bloco = resposta.read(65536)

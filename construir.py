@@ -5,14 +5,18 @@ Uso:
     python construir.py
 """
 
+import base64
 import hashlib
 import json
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
+import gerenciador_personagens
+
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.2.6"
+VERSAO = "1.2.7"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 
@@ -40,6 +44,52 @@ def escrever_modulo_mensagem():
         encoding="utf-8",
     )
     return hash_msg
+
+
+def escrever_recursos_personagens():
+    """Gera o módulo com os sprites aprovados embutidos em base64."""
+    aprovados = gerenciador_personagens.aprovados()
+    linhas = [
+        '"""Sprites de personagens aprovados (gerado automaticamente)."""',
+        "",
+        "PERSONAGENS = {",
+    ]
+    for employee_id, dados in sorted(aprovados.items()):
+        linhas.append("    {}: {{".format(repr(str(employee_id))))
+        for nome, info in sorted(dados.get("animacoes", {}).items()):
+            diretorio = gerenciador_personagens.ASSETS / info["diretorio"]
+            quadros = sorted(diretorio.glob("frame_*.png")) \
+                if diretorio.exists() else []
+            if not quadros:
+                continue
+            linhas.append("        {}: [".format(repr(nome)))
+            for arquivo in quadros:
+                dados_b64 = base64.b64encode(
+                    arquivo.read_bytes()
+                ).decode("ascii")
+                partes = textwrap.wrap(dados_b64, 100)
+                if len(partes) == 1:
+                    linhas.append("            \"{}\",".format(partes[0]))
+                else:
+                    linhas.append("            (")
+                    for parte in partes:
+                        linhas.append("                \"{}\"".format(parte))
+                    linhas.append("            ),")
+            linhas.append("        ],")
+        linhas.append("    },")
+    linhas.append("}")
+    caminho = PASTA / "recursos_personagens.py"
+    caminho.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    return len(aprovados)
+
+
+def escrever_build_info(debug=False):
+    """Marca o executável como debug para habilitar o menu de depuração."""
+    (PASTA / "build_info.py").write_text(
+        '"""Marcador de build gerado automaticamente."""\n\n'
+        'DEBUG = {}\n'.format("True" if debug else "False"),
+        encoding="utf-8",
+    )
 
 
 def escrever_arquivo_versao():
@@ -78,38 +128,69 @@ VSVersionInfo(
     return caminho
 
 
-def montar_comando(pasta_saida):
+def montar_comando(pasta_saida, nome_exe=NOME_EXE, debug=False):
     escrever_modulo_mensagem()
+    escrever_recursos_personagens()
+    escrever_build_info(debug)
     comando = [
         sys.executable, "-m", "PyInstaller",
         "--onefile", "--noconsole", "--clean", "--noconfirm",
         "--noupx",  # menos falsos positivos no Defender
         "--version-file", str(escrever_arquivo_versao()),
         "--distpath", str(pasta_saida),
-        "--name", "Natal_Guimepa",
+        "--name", Path(nome_exe).stem,
         "--icon", str(PASTA / "guimepa.ico"),
         "--hidden-import", "splash_natal",
         "--hidden-import", "atualizador",
         "--hidden-import", "configuracao",
         "--hidden-import", "compatibilidade",
         "--hidden-import", "recursos",
+        "--hidden-import", "recursos_personagens",
+        "--hidden-import", "sprites_externos",
+        "--hidden-import", "personagens_widget",
+        "--hidden-import", "efeitos",
+        "--hidden-import", "hud_debug",
+        "--hidden-import", "build_info",
         "--hidden-import", "mensagem",
         "--hidden-import", "tkinter.font",
+        "--hidden-import", "certifi",
+        "--collect-data", "certifi",
         "--hidden-import", "winreg",
     ]
-    for modulo in EXCLUIR:
+    if debug and (PASTA / "assets").exists():
+        comando += ["--add-data", "{};assets".format(PASTA / "assets")]
+    excluir = tuple(
+        m for m in EXCLUIR if not (debug and m in ("PIL", "cv2", "numpy"))
+    )
+    for modulo in excluir:
         comando += ["--exclude-module", modulo]
+    if debug:
+        for modulo in ("gerador_personagens", "gerenciador_personagens",
+                       "gerenciador_ui", "personagens_widget",
+                       "recursos_personagens", "cv2", "cv2.data",
+                       "numpy"):
+            comando += ["--hidden-import", modulo]
     comando.append(str(PASTA / "arvore_natal_guimepa.py"))
     return comando
 
 
 def main():
-    nome_saida = sys.argv[1] if len(sys.argv) > 1 else "dist"
+    argumentos = [a for a in sys.argv[1:] if not a.startswith("--")]
+    debug = "--debug" in sys.argv
+    nome_exe = "Natal_Guimepa_DEBUG.exe" if debug else NOME_EXE
+    nome_saida = (argumentos[0] if argumentos
+                  else ("dist_debug" if debug else "dist"))
     pasta_saida = PASTA / nome_saida
-    exe = pasta_saida / NOME_EXE
-    subprocess.run(montar_comando(pasta_saida), check=True, cwd=str(PASTA))
+    exe = pasta_saida / nome_exe
+    subprocess.run(montar_comando(pasta_saida, nome_exe, debug),
+                   check=True, cwd=str(PASTA))
     if not exe.exists():
         raise SystemExit("Executável não foi gerado: {}".format(exe))
+
+    if debug:
+        print("BUILD DEBUG:", exe)
+        print("version.json não foi alterado.")
+        return
 
     sha = hashlib.sha256(exe.read_bytes()).hexdigest()
     manifesto = {

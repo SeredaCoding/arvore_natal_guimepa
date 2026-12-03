@@ -1,9 +1,9 @@
 {
-  "versao": "1.2.6",
-  "mensagem_hash": "ef96610ff4aafba4d5daf3ff683a822a19b40c7be955a8d76dac55641f22b539",
+  "versao": "1.2.7",
+  "mensagem_hash": "aed811d4c8fa64ec5ad2099076e52e20d40df55cdfa987516c30799b205909ba",
   "notas": "Árvore de Natal Guimepa com splash e atualização automática.",
   "windows": {
-    "url": "https://github.com/SeredaCoding/arvore_natal_guimepa/releases/download/v1.2.6/Natal_Guimepa.exe",
-    "sha256": "992f1cdb33f01a9d36de9a9cb843ba2b2fa60e18c86dde24ea3ce2666096b6af"
+    "url": "https://github.com/SeredaCoding/arvore_natal_guimepa/releases/download/v1.2.7/Natal_Guimepa.exe",
+    "sha256": "15cb7c212df52df7b72770389ef2d7764b4d229e0798a8be2b9adf61b691b3bb"
   }
 }
