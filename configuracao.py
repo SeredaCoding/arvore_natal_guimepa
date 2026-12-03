@@ -22,18 +22,29 @@ def caminho_executavel():
                 else sys.argv[0]).resolve()
 
 
+def _interpretador_sem_terminal():
+    """pythonw.exe quando existir: evita abrir janela de console."""
+    executavel = Path(sys.executable)
+    if executavel.name.lower() == "python.exe":
+        sem_console = executavel.with_name("pythonw.exe")
+        if sem_console.exists():
+            return sem_console
+    return executavel
+
+
 def comando_autostart(exe=None):
     """Comando gravado no registro, com o sinalizador de inicialização."""
     if exe:
         alvo = Path(exe)
         if alvo.suffix.lower() == ".exe":
             return '"{}" --autostart'.format(alvo)
-        return '"{}" "{}" --autostart'.format(sys.executable, alvo)
+        return '"{}" "{}" --autostart'.format(
+            _interpretador_sem_terminal(), alvo)
     if getattr(sys, "frozen", False):
         return '"{}" --autostart'.format(Path(sys.executable).resolve())
-    # Em desenvolvimento: python.exe + caminho do script.
+    # Em desenvolvimento: pythonw.exe + caminho do script (sem terminal).
     return '"{}" "{}" --autostart'.format(
-        sys.executable, Path(sys.argv[0]).resolve()
+        _interpretador_sem_terminal(), Path(sys.argv[0]).resolve()
     )
 
 

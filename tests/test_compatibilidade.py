@@ -183,6 +183,13 @@ class TestAutostart(unittest.TestCase):
         self.assertIn("--autostart", comando)
         self.assertIn("Natal_Guimepa.exe", comando)
 
+    def test_autostart_em_desenvolvimento_nao_usa_console(self):
+        with mock.patch.object(configuracao.sys, "frozen", False, create=True):
+            comando = configuracao.comando_autostart(
+                "C:/Projetos/arvore_natal_guimepa.py")
+        self.assertNotIn("python.exe", comando.lower())
+        self.assertIn("pythonw.exe", comando.lower())
+
     def test_registro_hkcu_win10(self):
         wr = WinregFalso()
         with mock.patch.object(configuracao.sys, "platform", "win32"):
