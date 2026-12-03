@@ -14,8 +14,8 @@ import recursos_personagens
 import sprites_externos
 
 NOMES_ANIMACAO = ("idle", "acenando", "andando", "comemorando")
-INTERVALO_MIN_S = 60
-INTERVALO_MAX_S = 120
+INTERVALO_MIN_S = 40
+INTERVALO_MAX_S = 80
 DURACAO_EXIBICAO_S = 8.0
 GRUPO_MIN = 3
 GRUPO_MAX = 3
@@ -112,20 +112,28 @@ class AgendadorPersonagens:
             getattr(recursos_personagens, "PERSONAGENS", {}))
 
     def _escolher_grupo(self):
-        """Sempre retorna pelo menos 3 personagens diferentes."""
+        """Escolhe 3 não vistos; só reinicia o ciclo quando todos passaram."""
         disponiveis = list(self.personagens_disponiveis())
         if not disponiveis:
             return []
-        quantidade = min(
-            len(disponiveis), random.randint(GRUPO_MIN, GRUPO_MAX))
+
+        vistos = [
+            item for item in sprites_externos.carregar_vistos()
+            if item in disponiveis
+        ]
         forçado = os.environ.get("NATAL_DEBUG_PERSONAGEM", "").strip()
         if forçado and forçado in disponiveis:
+            sprites_externos.salvar_vistos(vistos + [forçado])
             return [forçado]
-        escolhidos = []
-        while len(escolhidos) < quantidade:
-            escolha = random.choice(disponiveis)
-            if escolha not in escolhidos:
-                escolhidos.append(escolha)
+
+        candidatos = [item for item in disponiveis if item not in vistos]
+        if len(candidatos) < GRUPO_MIN:
+            candidatos = list(disponiveis)
+            vistos = []
+
+        quantidade = min(len(candidatos), GRUPO_MAX)
+        escolhidos = random.sample(candidatos, quantidade)
+        sprites_externos.salvar_vistos(vistos + escolhidos)
         return escolhidos
 
     def atualizar(self, dt):

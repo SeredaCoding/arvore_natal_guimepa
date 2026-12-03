@@ -652,11 +652,28 @@ class TestPersonagensPorFoto(unittest.TestCase):
     def test_grupo_de_personagens_nunca_e_um(self):
         agendador = personagens_widget.AgendadorPersonagens(
             mock.Mock(), 140, 210, lambda valor: valor)
-        with mock.patch.dict(os.environ,
-                             {"NATAL_DEBUG_PERSONAGEM": "1077"}):
-            grupo = agendador._escolher_grupo()
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {
+                    "NATAL_DEBUG_PERSONAGEM": "1077",
+                    "LOCALAPPDATA": tmp}):
+                grupo = agendador._escolher_grupo()
         self.assertEqual(len(grupo), 1)
         self.assertEqual(grupo[0], "1077")
+
+    def test_ciclo_sem_repeticao_ate_esgotar(self):
+        disponiveis = {str(i): {} for i in range(1, 7)}
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
+                agendador = personagens_widget.AgendadorPersonagens(
+                    mock.Mock(), 140, 210, lambda valor: valor)
+                with mock.patch.object(agendador, "personagens_disponiveis",
+                                       return_value=disponiveis):
+                    grupo1 = agendador._escolher_grupo()
+                    grupo2 = agendador._escolher_grupo()
+                    grupo3 = agendador._escolher_grupo()
+                self.assertEqual(len(grupo1), 3)
+                self.assertFalse(set(grupo1) & set(grupo2))
+                self.assertEqual(len(grupo3), 3)
 
     def test_exibicao_no_chao_e_maior(self):
         self.assertEqual(personagens_widget.GRUPO_MAX, 3)
@@ -667,6 +684,8 @@ class TestPersonagensPorFoto(unittest.TestCase):
     def test_personagens_caminham_da_esquerda(self):
         self.assertGreater(personagens_widget.VELOCIDADE_CAMINHADA, 0)
         self.assertGreater(personagens_widget.ATRASO_ENTRE_PERSONAGENS, 0)
+        self.assertEqual(personagens_widget.INTERVALO_MIN_S, 40)
+        self.assertEqual(personagens_widget.INTERVALO_MAX_S, 80)
 
     def test_personagens_ficam_acima_das_luzes(self):
         texto = (RAIZ / "personagens_widget.py").read_text(encoding="utf-8")

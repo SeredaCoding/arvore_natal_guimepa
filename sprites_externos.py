@@ -28,6 +28,27 @@ def salvar(dados):
     return caminho
 
 
+def arquivo_vistos():
+    return arquivo().with_name("personagens_vistos.json")
+
+
+def carregar_vistos():
+    try:
+        dados = json.loads(arquivo_vistos().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [str(item) for item in dados] if isinstance(dados, list) else []
+
+
+def salvar_vistos(ids):
+    caminho = arquivo_vistos()
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(
+        json.dumps([str(item) for item in ids], ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
 def disponiveis(embutidos=None):
     """Mescla os sprites embutidos no exe com os gerados depois da instalação."""
     resultado = dict(embutidos or {})
