@@ -10,7 +10,7 @@ regressiva até o Natal — com atualização automática pelo GitHub.
 
 | Item | Detalhe |
 | --- | --- |
-| Versão atual | **1.2.6** |
+| Versão atual | **1.2.7** |
 | Plataformas | Windows 10 e Windows 11 (x64) |
 | Executável | `Natal_Guimepa.exe` (arquivo único, ~11,6 MB) |
 | Dependências no usuário | Nenhuma — Python, Tkinter e imagens estão embutidos |
@@ -84,11 +84,11 @@ O manifesto contém:
 
 ```json
 {
-  "versao": "1.2.6",
+  "versao": "1.2.7",
   "mensagem_hash": "<sha256 do conteúdo da mensagem inicial>",
   "notas": "...",
   "windows": {
-    "url": "https://github.com/.../releases/download/v1.2.6/Natal_Guimepa.exe",
+    "url": "https://github.com/.../releases/download/v1.2.7/Natal_Guimepa.exe",
     "sha256": "<sha256 do executável>"
   }
 }
@@ -116,7 +116,7 @@ O script:
 - calcula o SHA256 e atualiza `version.json`.
 
 Para publicar, consulte [PUBLICAR.md](PUBLICAR.md). O versionamento segue incremento
-de patch (`1.2.5` → `1.2.6`).
+de patch (`1.2.5` → `1.2.7`).
 
 ---
 
@@ -147,6 +147,29 @@ mensagem, atualização automática, validação SHA256 e uso exclusivo da bibli
 | `tests/` | Testes unitários de compatibilidade e comportamento |
 
 ---
+
+## Gerenciador de personagens (procedural)
+
+Os personagens são desenhados **por código**, com Pillow — sem provedores de IA,
+sem custos externos e sem envio de fotografias.
+
+```powershell
+python gerenciador_ui.py
+```
+
+Fluxo: importar fotografias da pasta configurada → cadastrar funcionário →
+preencher traços (cabelo, barba, óculos, acessórios, cores) → gerar personagem-base
+→ aprovar → gerar animações (`idle`, `acenando`, `andando`, `comemorando`) → o
+manifesto é atualizado automaticamente.
+
+- `assets/personagens/manifest.json`: cadastro central.
+- Fotografias e PNGs gerados ficam em pastas ignoradas pelo Git.
+- Na compilação, os sprites aprovados viram base64 em `recursos_personagens.py`.
+- O widget exibe personagens aprovados ocasionalmente; a opção
+  "Mostrar personagens aprovados" no menu da engrenagem liga/desliga.
+- Para testar no widget: `NATAL_DEBUG_PERSONAGEM=<id>`.
+
+Fontes e detalhes: [PUBLICAR.md](PUBLICAR.md).
 
 ## Segurança
 

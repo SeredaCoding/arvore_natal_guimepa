@@ -297,6 +297,7 @@ class SplashNatal:
 
         self._ativo = True
         self._id = None
+        self._watchdog = None
         self._alpha = -1.0
         self.flocos = []
         self.brilhos = []
@@ -309,16 +310,42 @@ class SplashNatal:
         self._desenhar_fundo()
         self._desenhar_mensagem()
         self._desenhar_neve()
+        self._desenhar_botao_fechar()
 
         self.root.bind("<Button-1>", self.encerrar)
         self.root.bind("<Return>", self.encerrar)
         self.root.bind("<Escape>", self.encerrar)
         self.root.bind("<space>", self.encerrar)
+        try:
+            self.root.focus_force()
+        except tk.TclError:
+            pass
         # Só agora, depois de montar a tela, começa a contagem da animação.
         self.inicio = time.monotonic()
         self._id = self.root.after(QUADRO_MS, self._animar)
+        # Rede de segurança: se a animação travar, a splash fecha em 15 s.
+        self._watchdog = self.root.after(15000, self.encerrar)
 
     # --------------------------------------------------------------- desenho
+    def _desenhar_botao_fechar(self):
+        """Botão × sempre visível no canto superior direito do monitor principal."""
+        esq, topo, direita, _baixo, _primario = self.monitores[0]
+        x, y = direita - 34 - esq, 24 + topo
+        self.canvas.create_oval(
+            x - 14, y - 14, x + 14, y + 14,
+            fill="#C62828", outline="#7F0000", width=2,
+            tags="fechar_splash",
+        )
+        self.canvas.create_line(
+            x - 6, y - 6, x + 6, y + 6,
+            fill=BRANCO, width=2, tags="fechar_splash",
+        )
+        self.canvas.create_line(
+            x + 6, y - 6, x - 6, y + 6,
+            fill=BRANCO, width=2, tags="fechar_splash",
+        )
+        self.canvas.tag_bind("fechar_splash", "<Button-1>", self.encerrar)
+
     def _desenhar_fundo(self):
         """Gradiente vertical com retângulos: 64 faixas, custo único."""
         faixas = 64
@@ -497,6 +524,11 @@ class SplashNatal:
         if self._id is not None:
             try:
                 self.root.after_cancel(self._id)
+            except tk.TclError:
+                pass
+        if self._watchdog is not None:
+            try:
+                self.root.after_cancel(self._watchdog)
             except tk.TclError:
                 pass
         self.root.destroy()

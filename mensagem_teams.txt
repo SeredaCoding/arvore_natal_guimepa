@@ -1,0 +1,19 @@
+🎄 CHEGOU O NATAL GUIMEPA! 🎄
+
+Para entrar no clima das festas, o time de Desenvolvimento, em parceria com o E-commerce, preparou um presente para todo mundo: o Widget de Natal Oficial Guimepa 🎁
+
+É um executável leve que aparece na área de trabalho com uma árvore animada, luzes coloridas, neve e uma contagem regressiva até o Natal. Roda no Windows 10 e 11, não precisa de Python nem de instalação de dependências e ainda se atualiza automaticamente.
+
+📎 Segue em anexo o Natal_Guimepa.exe — é só baixar e executar.
+
+🔗 PROJETO OPEN SOURCE:
+Repositório: https://github.com/SeredaCoding/arvore_natal_guimepa
+Versão atual (v1.2.6): https://github.com/SeredaCoding/arvore_natal_guimepa/releases/tag/v1.2.6
+
+Quem quiser dar uma olhada no código ou fazer uma auditoria de segurança, o projeto é totalmente aberto — fiquem à vontade para revisar.
+
+⚠️ SOBRE O AVISO DO WINDOWS: como o executável ainda não possui assinatura digital, o Windows pode exibir uma mensagem de segurança no primeiro uso. Isso é esperado — basta clicar em "Mais informações" → "Executar assim mesmo / Prosseguir".
+
+O Vinicius e o Jone já estão testando e nos passando o feedback. Quem quiser participar, é só instalar e nos contar o que achou 🎅
+
+Desejamos a todos um Natal iluminado! ✨

@@ -1,0 +1,1335 @@
+{
+  "1077": {
+    "nome": "Luciano Santos Oliveira",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1077_LUCIANO_SANTOS_OLIVEIRA.jpg"
+    ],
+    "traicos": {
+      "pele": "#bf8763",
+      "cabelo": "#c6875a",
+      "estilo_cabelo": "curto",
+      "barba": "nenhuma",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1077/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1077/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1077/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1077/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1077/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1081": {
+    "nome": "Ana Paula Ramos Veiga",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1081_ANA_PAULA_RAMOS_VEIGA.jpg"
+    ],
+    "traicos": {
+      "pele": "#9c8a79",
+      "cabelo": "#a37e61",
+      "estilo_cabelo": "careca",
+      "barba": "nenhuma",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1081/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1081/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1081/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1081/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1081/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1082": {
+    "nome": "Vitor Eduardo Camilli Paulus",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1082_VITOR_EDUARDO_CAMILLI_PAULUS.jpg"
+    ],
+    "traicos": {
+      "pele": "#b99e8b",
+      "cabelo": "#ba9172",
+      "estilo_cabelo": "longo",
+      "barba": "bigode",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1082/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1082/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1082/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1082/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1082/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1092": {
+    "nome": "Eduardo Campos Duarte",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1092_EDUARDO_CAMPOS_DUARTE.jpg"
+    ],
+    "traicos": {
+      "pele": "#cc9374",
+      "cabelo": "#916a52",
+      "estilo_cabelo": "cacheado",
+      "barba": "nenhuma",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#2E7D32",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "1092/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1092/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1092/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1092/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1092/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1095": {
+    "nome": "Gislaine Kozlowski",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1095_GISLAINE_KOZLOWSKI.jpg"
+    ],
+    "traicos": {
+      "pele": "#ba8a6d",
+      "cabelo": "#a77e62",
+      "estilo_cabelo": "longo",
+      "barba": "nenhuma",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1095/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1095/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1095/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1095/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1095/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1112": {
+    "nome": "Luiz Fernando Mazur Alvez",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1112_LUIZ_FERNANDO_MAZUR_ALVEZ.jpg"
+    ],
+    "traicos": {
+      "pele": "#bf9381",
+      "cabelo": "#86614b",
+      "estilo_cabelo": "cacheado",
+      "barba": "bigode",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#EF6C00",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1112/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1112/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1112/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1112/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1112/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1119": {
+    "nome": "Roberto Henrique Lakes",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1119_ROBERTO_HENRIQUE_LAKES.jpg"
+    ],
+    "traicos": {
+      "pele": "#bc8867",
+      "cabelo": "#9d694a",
+      "estilo_cabelo": "curto",
+      "barba": "nenhuma",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "1119/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1119/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1119/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1119/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1119/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1130": {
+    "nome": "Leonardo De Paula Da Silva",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1130_LEONARDO_DE_PAULA_DA_SILVA.jpg"
+    ],
+    "traicos": {
+      "pele": "#c39577",
+      "cabelo": "#c0845f",
+      "estilo_cabelo": "cacheado",
+      "barba": "bigode",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#EF6C00",
+      "gorro": "#EF6C00"
+    },
+    "personagem_base": "1130/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1130/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1130/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1130/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1130/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1134": {
+    "nome": "Ednilson Venancio",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1134_EDNILSON_VENANCIO.jpg"
+    ],
+    "traicos": {
+      "pele": "#bc8e71",
+      "cabelo": "#a77758",
+      "estilo_cabelo": "careca",
+      "barba": "nenhuma",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1134/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1134/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1134/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1134/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1134/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1139": {
+    "nome": "Eliezer Elias De Souza",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1139_ELIEZER_ELIAS_DE_SOUZA.jpg"
+    ],
+    "traicos": {
+      "pele": "#b09986",
+      "cabelo": "#a67859",
+      "estilo_cabelo": "careca",
+      "barba": "nenhuma",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1139/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1139/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1139/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1139/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1139/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1155": {
+    "nome": "Lucas Godoy Da Silva Pedroso",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1155_LUCAS_GODOY_DA_SILVA_PEDROSO.jpg"
+    ],
+    "traicos": {
+      "pele": "#cf9476",
+      "cabelo": "#6b4429",
+      "estilo_cabelo": "cacheado",
+      "barba": "nenhuma",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#EF6C00",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1155/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1155/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1155/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1155/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1155/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1158": {
+    "nome": "Karin Luane Ferreira",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:12",
+    "fotos": [
+      "1158_KARIN_LUANE_FERREIRA.jpg"
+    ],
+    "traicos": {
+      "pele": "#cd9078",
+      "cabelo": "#b28469",
+      "estilo_cabelo": "longo",
+      "barba": "barba_completa",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#2E7D32",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "1158/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1158/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1158/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1158/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1158/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1167": {
+    "nome": "Erick De Almeida Coelho Roman",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1167_ERICK_DE_ALMEIDA_COELHO_ROMAN.jpg"
+    ],
+    "traicos": {
+      "pele": "#c9a993",
+      "cabelo": "#957662",
+      "estilo_cabelo": "curto",
+      "barba": "nenhuma",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#2E7D32",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "1167/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1167/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1167/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1167/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1167/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1177": {
+    "nome": "Natham Amaral Varela Ribas",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1177_NATHAM_AMARAL_VARELA_RIBAS.jpg"
+    ],
+    "traicos": {
+      "pele": "#c8a790",
+      "cabelo": "#806156",
+      "estilo_cabelo": "cacheado",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1177/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1177/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1177/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1177/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1177/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1184": {
+    "nome": "Jone Pecca Junior",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1184_JONE_PECCA_JUNIOR.jpg"
+    ],
+    "traicos": {
+      "pele": "#ddb7a0",
+      "cabelo": "#e2b898",
+      "estilo_cabelo": "curto",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#1565C0"
+    },
+    "personagem_base": "1184/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1184/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1184/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1184/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1184/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1188": {
+    "nome": "Ita Carla Gomes De Souza",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1188_ITA_CARLA_GOMES_DE_SOUZA.jpg"
+    ],
+    "traicos": {
+      "pele": "#a57c62",
+      "cabelo": "#c4906a",
+      "estilo_cabelo": "cacheado",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#EF6C00"
+    },
+    "personagem_base": "1188/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1188/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1188/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1188/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1188/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1192": {
+    "nome": "Lucas Vinicius Goncalves Pereira",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1192_LUCAS_VINICIUS_GONCALVES_PEREIRA.jpg"
+    ],
+    "traicos": {
+      "pele": "#9c765b",
+      "cabelo": "#6a4f3d",
+      "estilo_cabelo": "curto",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "1192/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1192/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1192/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1192/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1192/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1197": {
+    "nome": "Alice Terezinha Nogueira Vieira",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1197_ALICE_TEREZINHA_NOGUEIRA_VIEIRA.jpg"
+    ],
+    "traicos": {
+      "pele": "#b18563",
+      "cabelo": "#b99473",
+      "estilo_cabelo": "careca",
+      "barba": "barba_completa",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#EF6C00",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1197/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1197/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1197/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1197/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1197/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1198": {
+    "nome": "Mateus Sereda Cutas",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1198_MATEUS_SEREDA_CUTAS.jpg"
+    ],
+    "traicos": {
+      "pele": "#b89e8c",
+      "cabelo": "#9b8272",
+      "estilo_cabelo": "careca",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#1565C0"
+    },
+    "personagem_base": "1198/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1198/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1198/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1198/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1198/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1200": {
+    "nome": "Tarcisio Henrique Sampaio Barros",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1200_TARCISIO_HENRIQUE_SAMPAIO_BARROS.jpg"
+    ],
+    "traicos": {
+      "pele": "#c3a48f",
+      "cabelo": "#403025",
+      "estilo_cabelo": "curto",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1200/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1200/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1200/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1200/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1200/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1203": {
+    "nome": "Jimmy Cristiano Reif",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1203_JIMMY_CRISTIANO_REIF.jpg"
+    ],
+    "traicos": {
+      "pele": "#e1bdad",
+      "cabelo": "#a8765e",
+      "estilo_cabelo": "curto",
+      "barba": "nenhuma",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#2E7D32",
+      "gorro": "#EF6C00"
+    },
+    "personagem_base": "1203/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1203/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1203/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1203/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1203/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1204": {
+    "nome": "Igor Henrique Da Costa Dos Santos",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1204_IGOR_HENRIQUE_DA_COSTA_DOS_SANTOS.jpg"
+    ],
+    "traicos": {
+      "pele": "#95755f",
+      "cabelo": "#473328",
+      "estilo_cabelo": "careca",
+      "barba": "nenhuma",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#1565C0",
+      "gorro": "#1565C0"
+    },
+    "personagem_base": "1204/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1204/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1204/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1204/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1204/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1205": {
+    "nome": "Thais Caroline De Oliveira Ferreira",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1205_THAIS_CAROLINE_DE_OLIVEIRA_FERREIRA.jpg"
+    ],
+    "traicos": {
+      "pele": "#ad7f69",
+      "cabelo": "#89664b",
+      "estilo_cabelo": "curto",
+      "barba": "barba_completa",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#EF6C00",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "1205/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1205/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1205/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1205/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1205/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1209": {
+    "nome": "Larissa Pinheiro Da Silva",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1209_LARISSA_PINHEIRO_DA_SILVA.jpg"
+    ],
+    "traicos": {
+      "pele": "#c09686",
+      "cabelo": "#c98970",
+      "estilo_cabelo": "curto",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1209/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1209/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1209/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1209/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1209/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1211": {
+    "nome": "Diego Dos Santos",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1211_DIEGO_DOS_SANTOS.jpg"
+    ],
+    "traicos": {
+      "pele": "#d1baab",
+      "cabelo": "#665149",
+      "estilo_cabelo": "cacheado",
+      "barba": "barba_completa",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1211/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1211/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1211/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1211/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1211/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1213": {
+    "nome": "Kauan Rover Nunes",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1213_KAUAN_ROVER_NUNES.jpg"
+    ],
+    "traicos": {
+      "pele": "#ae8977",
+      "cabelo": "#4d3930",
+      "estilo_cabelo": "cacheado",
+      "barba": "nenhuma",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#AD1457"
+    },
+    "personagem_base": "1213/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1213/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1213/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1213/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1213/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1214": {
+    "nome": "Francisca Flaviana Serafim Dos Santos",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1214_FRANCISCA_FLAVIANA_SERAFIM_DOS_SANTOS.jpg"
+    ],
+    "traicos": {
+      "pele": "#e2a693",
+      "cabelo": "#be8f77",
+      "estilo_cabelo": "curto",
+      "barba": "barba_completa",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1214/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1214/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1214/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1214/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1214/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1215": {
+    "nome": "Gustavo Henrique Solda De Souza",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "1215_GUSTAVO_HENRIQUE_SOLDA_DE_SOUZA.jpg"
+    ],
+    "traicos": {
+      "pele": "#e4a288",
+      "cabelo": "#85523f",
+      "estilo_cabelo": "careca",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1215/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1215/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1215/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1215/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1215/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "215": {
+    "nome": "Jean Carlos De Assis Meira",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "215_JEAN_CARLOS_DE_ASSIS_MEIRA.jpg"
+    ],
+    "traicos": {
+      "pele": "#c08266",
+      "cabelo": "#9e6d46",
+      "estilo_cabelo": "careca",
+      "barba": "barba_completa",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#AD1457",
+      "gorro": "#1565C0"
+    },
+    "personagem_base": "215/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "215/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "215/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "215/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "215/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "217": {
+    "nome": "Rodrigo Fernando De Moraes",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "217_RODRIGO_FERNANDO_DE_MORAES.jpg"
+    ],
+    "traicos": {
+      "pele": "#d78060",
+      "cabelo": "#81573d",
+      "estilo_cabelo": "careca",
+      "barba": "bigode",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#2E7D32",
+      "gorro": "#2E7D32"
+    },
+    "personagem_base": "217/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "217/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "217/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "217/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "217/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "225": {
+    "nome": "Nilsa Aparecida Guimaraes",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-02T10:29:13",
+    "fotos": [
+      "225_NILSA_APARECIDA_GUIMARAES.jpg"
+    ],
+    "traicos": {
+      "pele": "#a0795f",
+      "cabelo": "#bc9273",
+      "estilo_cabelo": "longo",
+      "barba": "barba_completa",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#2E7D32",
+      "gorro": "#1565C0"
+    },
+    "personagem_base": "225/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "225/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "225/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "225/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "225/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  }
+}
