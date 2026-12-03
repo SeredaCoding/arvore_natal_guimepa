@@ -16,7 +16,7 @@ from pathlib import Path
 import gerenciador_personagens
 
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.2.8"
+VERSAO = "1.2.9"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 
@@ -168,8 +168,14 @@ def montar_comando(pasta_saida, nome_exe=NOME_EXE, debug=False):
         for modulo in ("gerador_personagens", "gerenciador_personagens",
                        "gerenciador_ui", "personagens_widget",
                        "recursos_personagens", "cv2", "cv2.data",
-                       "numpy"):
+                       "numpy", "comandos_remotos", "paho.mqtt.client",
+                       "paho.mqtt"):
             comando += ["--hidden-import", modulo]
+    else:
+        # A release não usa comandos remotos: mantém o executável leve.
+        for modulo in ("comandos_remotos", "paho", "paho.mqtt",
+                       "paho.mqtt.client"):
+            comando += ["--exclude-module", modulo]
     comando.append(str(PASTA / "arvore_natal_guimepa.py"))
     return comando
 

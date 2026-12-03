@@ -10,7 +10,7 @@ regressiva até o Natal — com atualização automática pelo GitHub.
 
 | Item | Detalhe |
 | --- | --- |
-| Versão atual | **1.2.8** |
+| Versão atual | **1.2.9** |
 | Plataformas | Windows 10 e Windows 11 (x64) |
 | Executável | `Natal_Guimepa.exe` (arquivo único, ~11,6 MB) |
 | Dependências no usuário | Nenhuma — Python, Tkinter e imagens estão embutidos |
@@ -84,11 +84,11 @@ O manifesto contém:
 
 ```json
 {
-  "versao": "1.2.8",
+  "versao": "1.2.9",
   "mensagem_hash": "<sha256 do conteúdo da mensagem inicial>",
   "notas": "...",
   "windows": {
-    "url": "https://github.com/.../releases/download/v1.2.8/Natal_Guimepa.exe",
+    "url": "https://github.com/.../releases/download/v1.2.9/Natal_Guimepa.exe",
     "sha256": "<sha256 do executável>"
   }
 }
@@ -116,7 +116,7 @@ O script:
 - calcula o SHA256 e atualiza `version.json`.
 
 Para publicar, consulte [PUBLICAR.md](PUBLICAR.md). O versionamento segue incremento
-de patch (`1.2.5` → `1.2.8`).
+de patch (`1.2.5` → `1.2.9`).
 
 ---
 

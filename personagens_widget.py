@@ -123,7 +123,9 @@ class AgendadorPersonagens:
         ]
         forçado = os.environ.get("NATAL_DEBUG_PERSONAGEM", "").strip()
         if forçado and forçado in disponiveis:
-            sprites_externos.salvar_vistos(vistos + [forçado])
+            if forçado not in vistos:
+                vistos = vistos + [forçado]
+            sprites_externos.salvar_vistos(vistos)
             return [forçado]
 
         candidatos = [item for item in disponiveis if item not in vistos]

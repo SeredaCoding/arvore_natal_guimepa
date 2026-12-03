@@ -489,6 +489,8 @@ class ArvoreDeNatal:
                 self._log_debug("erro personagens: {}".format(exc))
         self._desenhar()
         self._forcar_efeito_debug()
+        if modo_debug():
+            self._iniciar_comandos_remotos()
         self._vincular_eventos()
         self._id_animar = self.root.after(self.intervalo_ms, self._animar)
         self._id_verificar = self.root.after(
@@ -975,6 +977,8 @@ class ArvoreDeNatal:
                             command=self._debug_alternar_log)
         submenu.add_cascade(label="Personagens",
                             menu=self._criar_menu_personagens_debug())
+        submenu.add_cascade(label="Comandos remotos",
+                            menu=self._criar_menu_comandos_debug())
         submenu.add_command(label="Ver estado", command=self._debug_estado)
         return submenu
 
@@ -1075,6 +1079,83 @@ class ArvoreDeNatal:
             os.environ["NATAL_DEBUG_LOG"] = str(
                 Path(tempfile.gettempdir()) / "natal_guimepa_debug.log"
             )
+
+    def _criar_menu_comandos_debug(self):
+        submenu = tk.Menu(self._menu_debug, tearoff=0)
+        self._menu_debug_comandos = submenu
+        submenu.add_command(label="Mostrar tópico",
+                            command=self._debug_mostrar_topico)
+        submenu.add_separator()
+        for rotulo, acao, valor in (
+                ("Publicar: tema natalina", "luzes", "natalina"),
+                ("Publicar: tema Guimepa", "luzes", "guimepa"),
+                ("Publicar: luz corrida", "luzes", "corrido"),
+                ("Publicar: mensagem", "mensagem", "Feliz Natal, equipe!"),
+                ("Publicar: pausa", "pausa", "")):
+            submenu.add_command(
+                label=rotulo,
+                command=lambda a=acao, v=valor: self._debug_publicar_comando(a, v))
+        return submenu
+
+    def _iniciar_comandos_remotos(self):
+        """Escuta comandos ao vivo apenas na distribuição de debug."""
+        try:
+            import comandos_remotos
+
+            def aplicar(acao, valor):
+                self.root.after(0, lambda: self._aplicar_comando(acao, valor))
+
+            threading.Thread(
+                target=comandos_remotos.escutar, args=(aplicar,),
+                daemon=True,
+            ).start()
+            self._log_debug("mqtt topico: {}".format(comandos_remotos.topico()))
+        except Exception as exc:
+            self._log_debug("erro mqtt: {}".format(exc))
+
+    def _aplicar_comando(self, acao, valor):
+        """Aplica uma ação remota debuggável."""
+        try:
+            if acao in ("tema", "luzes"):
+                if valor in PALETAS_LUZES:
+                    self._definir_luzes("paleta_luzes", valor)
+                elif valor in PADROES_LUZES:
+                    self._definir_luzes("padrao_luzes", valor)
+                elif valor in VELOCIDADES_LUZES:
+                    self._definir_luzes("velocidade_luzes", valor)
+            elif acao == "efeito" and valor in efeitos.NOMES:
+                self._debug_forcar_efeito(valor)
+            elif acao == "mensagem":
+                messagebox.showinfo("Comando remoto", valor, parent=self.root)
+            elif acao == "personagem":
+                os.environ["NATAL_DEBUG_PERSONAGEM"] = valor
+                self.personagens._proxima = time.monotonic()
+                self.personagens.atualizar(0)
+            elif acao == "pausa":
+                self._definir_efeitos(False)
+                self.personagens.desativar()
+            self._log_debug("comando: {}={}".format(acao, valor))
+        except Exception as exc:
+            self._log_debug("erro comando: {}".format(exc))
+
+    def _debug_publicar_comando(self, acao, valor=""):
+        try:
+            import comandos_remotos
+            comandos_remotos.publicar(acao, valor)
+            self._log_debug("publicado: {}={}".format(acao, valor))
+        except Exception as exc:
+            messagebox.showerror("Comandos", str(exc), parent=self.root)
+
+    def _debug_mostrar_topico(self):
+        try:
+            import comandos_remotos
+            messagebox.showinfo(
+                "Comandos remotos",
+                "Tópico MQTT:\n{}".format(comandos_remotos.topico()),
+                parent=self.root,
+            )
+        except Exception as exc:
+            messagebox.showerror("Comandos", str(exc), parent=self.root)
 
     def _debug_sincronizar_assets(self):
         try:

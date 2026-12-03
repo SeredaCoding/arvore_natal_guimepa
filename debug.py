@@ -21,6 +21,7 @@ import recursos
 RAIZ = Path(__file__).resolve().parent
 EFEITOS = ("noel", "boneco", "estrela", "bola", "ciclo", "todos")
 ESCALAS = ("0.75", "1", "1.25", "1.5")
+ACOES_COMANDO = ("tema", "luzes", "efeito", "mensagem", "personagem", "pausa")
 SPRITES = (
     ("noel", recursos.SPRITE_NOEL),
     ("boneco", recursos.SPRITE_BONECO),
@@ -66,6 +67,12 @@ def parse_argumentos(argv=None):
                             help="grava eventos de debug no arquivo")
     analisador.add_argument("--sprites", action="store_true",
                             help="imprime os sprites em ASCII e sai")
+    analisador.add_argument("--publicar-comando", nargs=2,
+                            metavar=("ACAO", "VALOR"),
+                            help="publica um comando remoto e sai "
+                                 "(tema, luzes, efeito, mensagem, personagem, pausa)")
+    analisador.add_argument("--topico-comando", action="store_true",
+                            help="mostra o tópico do canal de comandos e sai")
     return analisador.parse_args(argv)
 
 
@@ -170,6 +177,23 @@ def main(argv=None):
     args = parse_argumentos(argv)
     if args.sprites:
         imprimir_sprites()
+        return
+
+    if args.publicar_comando or args.topico_comando:
+        import comandos_remotos
+
+        if args.topico_comando and not args.publicar_comando:
+            print("Tópico MQTT:", comandos_remotos.topico())
+            return
+
+        acao, valor = args.publicar_comando
+        if acao not in ACOES_COMANDO:
+            print("Ação inválida: {}".format(acao))
+            print("Use uma de: {}".format(", ".join(ACOES_COMANDO)))
+            raise SystemExit(2)
+        dados = comandos_remotos.publicar(acao, valor)
+        print("Comando publicado:", dados["id"])
+        print("Tópico MQTT:", comandos_remotos.topico())
         return
 
     configurar_ambiente(args)

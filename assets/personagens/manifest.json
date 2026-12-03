@@ -1331,5 +1331,134 @@
       }
     },
     "origem_face": "foto"
+  },
+  "1099": {
+    "nome": "Thays Kamily Ferreira Da Costa",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-03T14:42:40",
+    "fotos": [
+      "1099_THAYS_KAMILY_FERREIRA_DA_COSTA.jpg"
+    ],
+    "traicos": {
+      "pele": "#bf8669",
+      "cabelo": "#d59a77",
+      "estilo_cabelo": "curto",
+      "barba": "bigode",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1099/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1099/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1099/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1099/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1099/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1040": {
+    "nome": "Alexandre Dias",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-03T14:42:43",
+    "fotos": [
+      "1040_ALEXANDRE_DIAS.jpg"
+    ],
+    "traicos": {
+      "pele": "#c19b88",
+      "cabelo": "#9d6f5b",
+      "estilo_cabelo": "curto",
+      "barba": "bigode",
+      "oculos": false,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1040/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1040/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1040/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1040/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1040/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
+  },
+  "1135": {
+    "nome": "Luana Roque Felix Ximenes",
+    "aprovado": true,
+    "status": "Finalizado",
+    "data_criacao": "2026-12-03T14:42:48",
+    "fotos": [
+      "1135_LUANA_ROQUE_FELIX_XIMENES.jpg"
+    ],
+    "traicos": {
+      "pele": "#9a7762",
+      "cabelo": "#513f39",
+      "estilo_cabelo": "curto",
+      "barba": "barba_completa",
+      "oculos": true,
+      "acessorio": "none",
+      "camisa": "#D32F2F",
+      "gorro": "#D32F2F"
+    },
+    "personagem_base": "1135/personagem_base/personagem_v1.png",
+    "animacoes": {
+      "idle": {
+        "frames": 4,
+        "fps": 8,
+        "diretorio": "1135/sprites/idle/"
+      },
+      "acenando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1135/sprites/acenando/"
+      },
+      "andando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1135/sprites/andando/"
+      },
+      "comemorando": {
+        "frames": 6,
+        "fps": 10,
+        "diretorio": "1135/sprites/comemorando/"
+      }
+    },
+    "origem_face": "foto"
   }
 }

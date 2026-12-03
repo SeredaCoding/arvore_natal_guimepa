@@ -43,6 +43,7 @@ import personagens_widget  # noqa: E402
 import recursos  # noqa: E402
 import splash_natal as splash  # noqa: E402
 import sprites_externos  # noqa: E402
+import comandos_remotos  # noqa: E402
 import arvore_natal_guimepa as app  # noqa: E402
 
 
@@ -800,9 +801,12 @@ class TestLauncherDebug(unittest.TestCase):
                 destino = gerenciador_personagens.raiz_assets()
                 self.assertTrue((destino / "manifest.json").exists())
                 cadastros = gerenciador_personagens.carregar_manifesto()
-                self.assertEqual(len(cadastros), 31)
+                self.assertEqual(len(cadastros), 34)
                 self.assertTrue(
                     all(v.get("aprovado") for v in cadastros.values()))
+                # Todo funcionário ativo com foto no ERP precisa de personagem.
+                for employee_id in ("1099", "1040", "1135"):
+                    self.assertIn(employee_id, cadastros)
 
     def test_splash_tem_botao_e_watchdog(self):
         texto = (RAIZ / "splash_natal.py").read_text(encoding="utf-8")
@@ -927,7 +931,7 @@ class TestSomenteBibliotecaPadrao(unittest.TestCase):
         "pathlib", "hashlib", "subprocess", "tempfile", "urllib",
         "platform", "winreg", "ctypes", "re", "atualizador", "configuracao",
         "compatibilidade", "splash_natal", "unittest", "ast", "io",
-        "webbrowser",
+        "webbrowser", "comandos_remotos", "paho",
     }
 
     def test_imports_dos_modulos_de_execucao(self):
@@ -949,6 +953,111 @@ class TestSomenteBibliotecaPadrao(unittest.TestCase):
                     for modulo in modulos:
                         raiz = modulo.split(".")[0]
                         self.assertIn(raiz, self.PERMITIDAS)
+
+
+class TestComandosRemotos(unittest.TestCase):
+    """Canal de comandos ao vivo (debug), testado sem rede."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._env = mock.patch.dict(os.environ, {"LOCALAPPDATA": self._tmp.name})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+        self.addCleanup(self._tmp.cleanup)
+
+    def test_acao_invalida_e_rejeitada(self):
+        self.assertIsNone(comandos_remotos.validar(
+            json.dumps({"id": "1", "acao": "apagar_tudo", "valor": "x"})))
+
+    def test_json_invalido_e_rejeitado(self):
+        self.assertIsNone(comandos_remotos.validar("isto nao e json"))
+        self.assertIsNone(comandos_remotos.validar("[1, 2, 3]"))
+
+    def test_comando_valido_e_aceito(self):
+        comando = comandos_remotos.validar(json.dumps({
+            "id": "abc-1", "acao": "mensagem", "valor": "Feliz Natal",
+            "criado_em": time.time(),
+        }))
+        self.assertIsNotNone(comando)
+        self.assertEqual(comando["acao"], "mensagem")
+        self.assertEqual(comando["valor"], "Feliz Natal")
+
+    def test_comando_expirado_e_rejeitado(self):
+        self.assertIsNone(comandos_remotos.validar(json.dumps({
+            "id": "abc-2", "acao": "mensagem", "valor": "x",
+            "expira_em": time.time() - 10,
+        })))
+
+    def test_id_repetido_e_ignorado(self):
+        comandos_remotos.marcar_id("abc-3")
+        self.assertIsNone(comandos_remotos.validar(json.dumps({
+            "id": "abc-3", "acao": "mensagem", "valor": "x",
+        })))
+
+    def test_topico_persiste_o_token(self):
+        primeiro = comandos_remotos.topico()
+        self.assertEqual(primeiro, comandos_remotos.topico())
+        self.assertTrue(primeiro.endswith("/comandos"))
+
+    def test_publicar_monta_payload_valido(self):
+        cliente = mock.Mock()
+        with mock.patch.object(comandos_remotos, "novo_cliente",
+                               return_value=cliente), \
+                mock.patch.object(comandos_remotos.time, "sleep"):
+            dados = comandos_remotos.publicar("luzes", "corrido")
+        self.assertEqual(dados["acao"], "luzes")
+        self.assertEqual(dados["valor"], "corrido")
+        self.assertGreater(dados["expira_em"], time.time())
+        cliente.publish.assert_called_once()
+        cliente.connect.assert_called_once()
+
+    def test_publicar_rejeita_acao_desconhecida(self):
+        with self.assertRaises(ValueError):
+            comandos_remotos.publicar("apagar_tudo", "x")
+
+    def test_escuta_aplica_apenas_comandos_validos(self):
+        recebidos = []
+
+        class MensagemFalsa:
+            def __init__(self, payload):
+                self.payload = payload
+
+        class ClienteFalso:
+            def __init__(self):
+                self.on_connect = None
+                self.on_message = None
+                self.inscritos = []
+
+            def connect(self, *_args, **_kwargs):
+                return 0
+
+            def subscribe(self, topico):
+                self.inscritos.append(topico)
+
+            def loop_forever(self):
+                self.on_connect(self, None, None, 0, None)
+                # comando válido, repetido e inválido
+                self.on_message(self, None, MensagemFalsa(json.dumps({
+                    "id": "cmd-1", "acao": "luzes", "valor": "corrido",
+                }).encode("utf-8")))
+                self.on_message(self, None, MensagemFalsa(json.dumps({
+                    "id": "cmd-1", "acao": "luzes", "valor": "corrido",
+                }).encode("utf-8")))
+                self.on_message(self, None, MensagemFalsa(b"lixo"))
+
+        cliente = ClienteFalso()
+        with mock.patch.object(comandos_remotos, "novo_cliente",
+                               return_value=cliente):
+            comandos_remotos.escutar(
+                lambda acao, valor: recebidos.append((acao, valor)),
+                reconectar=False)
+        self.assertEqual(recebidos, [("luzes", "corrido")])
+        self.assertTrue(cliente.inscritos)
+
+    def test_acoes_publicas_sao_conhecidas(self):
+        self.assertEqual(
+            tuple(launcher_debug.ACOES_COMANDO),
+            tuple(comandos_remotos.acoes_disponiveis()))
 
 
 if __name__ == "__main__":

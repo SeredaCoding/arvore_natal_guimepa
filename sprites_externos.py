@@ -37,7 +37,14 @@ def carregar_vistos():
         dados = json.loads(arquivo_vistos().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [str(item) for item in dados] if isinstance(dados, list) else []
+    if not isinstance(dados, list):
+        return []
+    vistos = []
+    for item in dados:
+        item = str(item)
+        if item not in vistos:
+            vistos.append(item)
+    return vistos
 
 
 def salvar_vistos(ids):
