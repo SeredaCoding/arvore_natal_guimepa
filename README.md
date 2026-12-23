@@ -10,7 +10,7 @@ regressiva até o Natal — com atualização automática pelo GitHub.
 
 | Item | Detalhe |
 | --- | --- |
-| Versão atual | **1.2.9** |
+| Versão atual | **1.2.10** |
 | Plataformas | Windows 10 e Windows 11 (x64) |
 | Executável | `Natal_Guimepa.exe` (arquivo único, ~11,6 MB) |
 | Dependências no usuário | Nenhuma — Python, Tkinter e imagens estão embutidos |
@@ -84,11 +84,11 @@ O manifesto contém:
 
 ```json
 {
-  "versao": "1.2.9",
+  "versao": "1.2.10",
   "mensagem_hash": "<sha256 do conteúdo da mensagem inicial>",
   "notas": "...",
   "windows": {
-    "url": "https://github.com/.../releases/download/v1.2.9/Natal_Guimepa.exe",
+    "url": "https://github.com/.../releases/download/v1.2.10/Natal_Guimepa.exe",
     "sha256": "<sha256 do executável>"
   }
 }
@@ -116,7 +116,7 @@ O script:
 - calcula o SHA256 e atualiza `version.json`.
 
 Para publicar, consulte [PUBLICAR.md](PUBLICAR.md). O versionamento segue incremento
-de patch (`1.2.5` → `1.2.9`).
+de patch (`1.2.9` → `1.2.10`).
 
 ---
 
@@ -129,6 +129,23 @@ python -m unittest discover -s tests -v
 A suíte cobre compatibilidade Windows 10/11, registro de inicialização, preferências,
 fuso de Brasília e virada de ano, formatação da contagem, layout da splash, hash da
 mensagem, atualização automática, validação SHA256 e uso exclusivo da biblioteca padrão.
+
+### Teste em modo debug
+
+```powershell
+python debug.py --modo-natal --forcar-splash --hud --sem-update
+```
+
+Fora de época, `--modo-natal` força a splash e a faixa da árvore em modo Natal.
+O menu **Depurar → Forçar splash natalino** reabre a splash de Natal sem reiniciar
+o aplicativo; **Depurar → Forçar splash** usa o modo da data atual.
+
+Para gerar o executável de debug (não altera o `version.json`):
+
+```powershell
+python construir.py --debug
+.\dist_debug\Natal_Guimepa_DEBUG.exe
+```
 
 ---
 

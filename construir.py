@@ -16,7 +16,7 @@ from pathlib import Path
 import gerenciador_personagens
 
 PASTA = Path(__file__).resolve().parent
-VERSAO = "1.2.9"
+VERSAO = "1.2.10"
 REPO = "SeredaCoding/arvore_natal_guimepa"
 NOME_EXE = "Natal_Guimepa.exe"
 

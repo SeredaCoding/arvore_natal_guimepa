@@ -4,6 +4,7 @@ Launcher de debug para o Natal Guimepa.
 Uso:
     python debug.py --efeito noel --escala 1.5 --hud --sem-update
     python debug.py --sprites
+    python debug.py --modo-natal --forcar-splash --hud
 
 As opções são convertidas em variáveis NATAL_DEBUG_* e a aplicação é
 iniciada exatamente pelo mesmo fluxo da versão normal.
@@ -59,6 +60,8 @@ def parse_argumentos(argv=None):
                             help="mostra a splash mesmo com hash igual")
     analisador.add_argument("--pular-splash", action="store_true",
                             help="não mostra a splash")
+    analisador.add_argument("--modo-natal", action="store_true",
+                            help="força o modo Natal na splash e na árvore")
     analisador.add_argument("--fps", type=float,
                             help="substitui a taxa de animação")
     analisador.add_argument("--hud", action="store_true",
@@ -128,6 +131,8 @@ def configurar_ambiente(args):
         os.environ["NATAL_DEBUG_FORCAR_SPLASH"] = "1"
     if args.pular_splash:
         os.environ["NATAL_DEBUG_PULAR_SPLASH"] = "1"
+    if args.modo_natal:
+        os.environ["NATAL_DEBUG_MODO_NATAL"] = "1"
     if args.fps and args.fps > 0:
         os.environ["NATAL_DEBUG_FPS"] = str(args.fps)
     if args.hud:

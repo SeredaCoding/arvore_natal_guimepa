@@ -233,9 +233,16 @@ def esperar_inicializacao(argv, dormir=time.sleep, segundos=10):
         dormir(segundos)
 
 
-def deve_mostrar_splash(hash_salvo):
-    """Só mostra a introdução quando o conteúdo da mensagem mudou."""
-    return hash_salvo != mensagem.MENSAGEM_HASH
+def deve_mostrar_splash(hash_salvo, chave=None):
+    """Só mostra a introdução quando a mensagem ou o modo mudou."""
+    return hash_salvo != (chave if chave is not None
+                          else mensagem.MENSAGEM_HASH)
+
+
+def chave_splash(agora=None):
+    """Identidade da splash exibida: hash da mensagem + modo."""
+    modo = "natal" if splash.modo_natal_ativo(agora) else "contagem"
+    return "{}:{}".format(mensagem.MENSAGEM_HASH, modo)
 
 
 def atualizacao_automatica():
@@ -606,7 +613,7 @@ class ArvoreDeNatal:
     def _atualizar_contagem(self):
         if self.id_contagem is None:
             return
-        texto = splash.formatar_contagem(futura=True)
+        texto = splash.texto_contagem_arvore()
         if texto != self.contagem_atual:
             self.canvas.itemconfig(self.id_contagem, text=texto)
             self.contagem_atual = texto
@@ -970,6 +977,9 @@ class ArvoreDeNatal:
                             menu=self._menu_debug_efeitos)
         submenu.add_command(label="Forçar splash",
                             command=self._debug_forcar_splash)
+        submenu.add_command(label="Forçar splash natalino",
+                            command=lambda: self._debug_forcar_splash(
+                                natal=True))
         submenu.add_command(label="Mostrar/ocultar HUD",
                             command=self._debug_alternar_hud)
         self._menu_debug_monitores = tk.Menu(submenu, tearoff=0)
@@ -1045,11 +1055,17 @@ class ArvoreDeNatal:
         else:
             self._iniciar_efeito(nome)
 
-    def _debug_forcar_splash(self):
+    def _debug_forcar_splash(self, natal=False):
         try:
-            splash.SplashNatal().root.mainloop()
+            anterior = getattr(self, "_splash_debug", None)
+            if anterior is not None:
+                anterior.encerrar()
+            opcoes = {"master": self.root}
+            if natal:
+                opcoes["modo_natal"] = True
+            self._splash_debug = splash.SplashNatal(**opcoes)
             configuracao.definir_preferencia(
-                "ultima_mensagem_hash", mensagem.MENSAGEM_HASH)
+                "ultima_mensagem_hash", chave_splash())
         except Exception:
             pass
 
@@ -1642,22 +1658,23 @@ def main(argv=None, ao_iniciar=None):
         except Exception:
             pass  # sem rede não impede o uso
 
-    # Splash só quando a mensagem mudou desde a última vez exibida.
+    # Splash só quando a mensagem ou o modo mudou desde a última exibição.
     try:
         SplashNatal = splash.SplashNatal
     except AttributeError:
         SplashNatal = None
+    chave = chave_splash()
     if os.environ.get("NATAL_DEBUG_FORCAR_SPLASH") == "1":
         mostrar_splash = True
     elif os.environ.get("NATAL_DEBUG_PULAR_SPLASH") == "1":
         mostrar_splash = False
     else:
         mostrar_splash = deve_mostrar_splash(
-            configuracao.preferencia("ultima_mensagem_hash"))
+            configuracao.preferencia("ultima_mensagem_hash"), chave)
     if SplashNatal is not None and mostrar_splash:
         SplashNatal().root.mainloop()
         configuracao.definir_preferencia(
-            "ultima_mensagem_hash", mensagem.MENSAGEM_HASH)
+            "ultima_mensagem_hash", chave)
 
     app = ArvoreDeNatal()
     if ao_iniciar is not None:

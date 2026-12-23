@@ -1,3 +1,3 @@
 """Hash da mensagem inicial (gerado automaticamente no build)."""
 
-MENSAGEM_HASH = "aed811d4c8fa64ec5ad2099076e52e20d40df55cdfa987516c30799b205909ba"
+MENSAGEM_HASH = "4caaffd3229945d9a43176832063092cf0e05e009e3e94e81a2f16e6bd3c64f0"

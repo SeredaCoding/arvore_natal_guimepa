@@ -354,6 +354,42 @@ class TestHorarioDeBrasilia(unittest.TestCase):
             datetime(2026, 12, 24, 10, 0, tzinfo=fuso), futura=True)
         self.assertTrue(texto.startswith("363d"))
 
+    def test_texto_da_arvore_no_periodo_natalino(self):
+        fuso = splash.FUSO_BRASILIA
+        with mock.patch.dict(os.environ, {"NATAL_DEBUG_MODO_NATAL": "0"}):
+            self.assertEqual(
+                splash.texto_contagem_arvore(
+                    datetime(2026, 12, 22, 23, 59, 59, tzinfo=fuso)),
+                "00d 00h 00m 01s",
+            )
+            self.assertEqual(
+                splash.texto_contagem_arvore(
+                    datetime(2026, 12, 23, 0, 0, tzinfo=fuso)),
+                "FELIZ NATAL!",
+            )
+            self.assertEqual(
+                splash.texto_contagem_arvore(
+                    datetime(2026, 12, 25, 23, 59, 59, tzinfo=fuso)),
+                "FELIZ NATAL!",
+            )
+            self.assertEqual(
+                splash.texto_contagem_arvore(
+                    datetime(2026, 12, 26, 0, 0, tzinfo=fuso)),
+                "362d 00h 00m 00s",
+            )
+
+    def test_override_debug_do_modo_natal(self):
+        fuso = splash.FUSO_BRASILIA
+        antes = datetime(2026, 12, 22, 12, 0, tzinfo=fuso)
+        with mock.patch.dict(os.environ, {"NATAL_DEBUG_MODO_NATAL": "1"}):
+            self.assertTrue(splash.modo_natal_ativo(antes))
+            self.assertEqual(
+                splash.texto_contagem_arvore(antes), "FELIZ NATAL!")
+        with mock.patch.dict(os.environ, {"NATAL_DEBUG_MODO_NATAL": "0"}):
+            self.assertFalse(splash.modo_natal_ativo(antes))
+            self.assertEqual(
+                splash.texto_contagem_arvore(antes), "00d 12h 00m 00s")
+
     def test_janela_da_arvore_tem_espaco_para_contagem(self):
         self.assertEqual(app.dimensoes(1.0), (140, 235))
 
@@ -545,6 +581,17 @@ class TestLayoutSplash(unittest.TestCase):
     def test_fonte_da_contagem_tem_minimo(self):
         self.assertEqual(splash.posicoes_texto(540, 40)["tam_segunda"], 34)
 
+    def test_imagens_da_splash_usam_root_proprio(self):
+        texto = (RAIZ / "splash_natal.py").read_text(encoding="utf-8")
+        self.assertEqual(texto.count("tk.PhotoImage("), 2)
+        self.assertEqual(texto.count("master=self.root"), 2)
+        self.assertIn("def __init__(self, master=None, modo_natal=None):",
+                      texto)
+        self.assertLess(
+            texto.index('self.root.bind("<Escape>"'),
+            texto.index("self._desenhar_fundo()"),
+        )
+
 
 class TestMensagemEAtualizacao(unittest.TestCase):
     def test_hash_da_mensagem_e_valido(self):
@@ -556,6 +603,20 @@ class TestMensagemEAtualizacao(unittest.TestCase):
         self.assertFalse(app.deve_mostrar_splash(mensagem.MENSAGEM_HASH))
         self.assertTrue(app.deve_mostrar_splash("hash-antigo"))
         self.assertTrue(app.deve_mostrar_splash(None))
+
+    def test_chave_da_splash_distingue_contagem_e_natal(self):
+        fuso = splash.FUSO_BRASILIA
+        with mock.patch.dict(os.environ, {"NATAL_DEBUG_MODO_NATAL": "0"}):
+            contagem = app.chave_splash(
+                datetime(2026, 12, 22, 12, 0, tzinfo=fuso))
+            natal = app.chave_splash(
+                datetime(2026, 12, 24, 12, 0, tzinfo=fuso))
+        self.assertNotEqual(contagem, natal)
+        self.assertTrue(contagem.startswith(mensagem.MENSAGEM_HASH + ":"))
+        self.assertTrue(contagem.endswith(":contagem"))
+        self.assertTrue(natal.endswith(":natal"))
+        self.assertFalse(app.deve_mostrar_splash(contagem, contagem))
+        self.assertTrue(app.deve_mostrar_splash(contagem, natal))
 
     def test_atualizacao_automatica_padrao_ligada(self):
         with mock.patch.object(configuracao, "preferencia",
@@ -782,6 +843,7 @@ class TestLauncherDebug(unittest.TestCase):
         args = launcher_debug.parse_argumentos([
             "--efeito", "noel", "--escala", "1.5",
             "--posicao", "120,340", "--hud", "--sem-update", "--fps", "30",
+            "--modo-natal",
         ])
         self.assertEqual(args.efeito, "noel")
         self.assertEqual(args.escala, "1.5")
@@ -789,11 +851,12 @@ class TestLauncherDebug(unittest.TestCase):
         self.assertTrue(args.hud)
         self.assertTrue(args.sem_update)
         self.assertEqual(args.fps, 30.0)
+        self.assertTrue(args.modo_natal)
 
     def test_ambiente_e_configurado(self):
         args = launcher_debug.parse_argumentos([
             "--efeito", "todos", "--escala", "1", "--hud",
-            "--forcar-splash", "--log", "C:/tmp/debug.log",
+            "--forcar-splash", "--modo-natal", "--log", "C:/tmp/debug.log",
         ])
         with mock.patch.dict(os.environ, {}, clear=True):
             launcher_debug.configurar_ambiente(args)
@@ -801,6 +864,7 @@ class TestLauncherDebug(unittest.TestCase):
             self.assertEqual(os.environ["NATAL_DEBUG_ESCALA"], "1.0")
             self.assertEqual(os.environ["NATAL_DEBUG_HUD"], "1")
             self.assertEqual(os.environ["NATAL_DEBUG_FORCAR_SPLASH"], "1")
+            self.assertEqual(os.environ["NATAL_DEBUG_MODO_NATAL"], "1")
             self.assertIn("debug.log", os.environ["NATAL_DEBUG_LOG"])
 
     def test_sprites_em_ascii(self):
@@ -817,6 +881,29 @@ class TestLauncherDebug(unittest.TestCase):
                 self.assertTrue(app.modo_debug())
         with mock.patch.object(app.build_info, "DEBUG", True):
             self.assertTrue(app.modo_debug())
+
+    def test_forcar_splash_usa_toplevel_da_arvore(self):
+        alvo = types.SimpleNamespace(root=mock.Mock())
+        with mock.patch.object(splash, "SplashNatal") as classe, \
+                mock.patch.object(configuracao, "definir_preferencia") as salvar:
+            app.ArvoreDeNatal._debug_forcar_splash(alvo)
+        classe.assert_called_once_with(master=alvo.root)
+        salvar.assert_called_once()
+        self.assertIn("_splash_debug", vars(alvo))
+
+    def test_forcar_splash_natalino_forca_modo_natal(self):
+        alvo = types.SimpleNamespace(root=mock.Mock())
+        with mock.patch.object(splash, "SplashNatal") as classe, \
+                mock.patch.object(configuracao, "definir_preferencia"):
+            app.ArvoreDeNatal._debug_forcar_splash(alvo, natal=True)
+        classe.assert_called_once_with(master=alvo.root, modo_natal=True)
+
+    def test_splash_aceita_modo_natal_explicito(self):
+        texto = (RAIZ / "splash_natal.py").read_text(encoding="utf-8")
+        self.assertIn("def __init__(self, master=None, modo_natal=None):",
+                      texto)
+        self.assertIn("modo_natal_ativo() if modo_natal is None",
+                      texto)
 
     def test_assets_no_exe_sao_persistentes(self):
         with tempfile.TemporaryDirectory() as tmp:
